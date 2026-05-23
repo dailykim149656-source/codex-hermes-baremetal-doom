@@ -84,6 +84,7 @@ Every milestone is executable through `evaluate.sh`:
 | `doom-kernel-input` | QEMU keyboard input reaches Doom key events | `DOOM_KERNEL_INPUT_OK` |
 | `playable` | Sustained QEMU Doom/Freedoom loop with injected input | `PLAYABLE_OK` |
 | `hardening` | Host-side WAD bounds and libc shim error-handling regression checks | `HARDENING_OK` |
+| `assert-panic` | Freestanding assert diagnostics and `NDEBUG` no-evaluation behavior | `ASSERT_PANIC_OK` |
 | `all` | Full regression | `ALL_PASS` |
 
 ## Project layout

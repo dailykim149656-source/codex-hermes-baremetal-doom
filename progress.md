@@ -255,6 +255,15 @@ Status: complete for first host-side hardening slice
 - Changed unsupported filesystem mutation stubs (`remove`, `rename`, `mkdir`, `unlink`) to fail with `ENOSYS` instead of pretending success.
 - `./evaluate.sh all` now includes the hardening gate.
 
+## Assert/panic gate: freestanding assert diagnostics
+
+Status: complete for assert failure logging and release-build no-op behavior
+
+- Added `tests/assert_panic_test.sh` and `./evaluate.sh assert-panic`.
+- Replaced the kernel compatibility `assert()` no-op with a serial diagnostic path that emits `KERNEL_ASSERT_FAIL file:line expr` before aborting.
+- Preserved standard `NDEBUG` behavior so disabled assertions do not evaluate side effects.
+- `./evaluate.sh all` now includes the assert/panic gate.
+
 Next:
 
 - Keep `./evaluate.sh all` green as the full regression gate and use the generated report/artifact set for demo handoff.

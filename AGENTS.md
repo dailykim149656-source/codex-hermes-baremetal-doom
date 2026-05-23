@@ -28,6 +28,7 @@ These instructions apply to the Hermes OS-Doom harness repository.
   - `./evaluate.sh doom-kernel-input`
   - `./evaluate.sh playable`
   - `./evaluate.sh hardening`
+  - `./evaluate.sh assert-panic`
   - `./evaluate.sh all`
 
 ## Architecture Habits
@@ -36,6 +37,7 @@ These instructions apply to the Hermes OS-Doom harness repository.
 - Prefer small freestanding C/ASM changes over broad rewrites.
 - Do not add commercial Doom WAD files; use Freedoom or generated test WAD assets only.
 - Keep WAD parsing and kernel compatibility libc behavior covered by `./evaluate.sh hardening` when changing those areas.
+- Keep freestanding assert behavior covered by `./evaluate.sh assert-panic` when changing kernel compatibility headers or panic/abort diagnostics.
 - For Hermes-style reproduction work, keep durable run/handoff records under `docs/agent-runs/` and generated run evidence under `artifacts/`.
 
 ## File Hygiene

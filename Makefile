@@ -1,4 +1,4 @@
-.PHONY: sanity build build-freedoom clean run boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input playable hardening visible-demo help
+.PHONY: sanity build build-freedoom clean run boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input playable hardening assert-panic visible-demo help
 
 BUILD_DIR := build
 KERNEL_DIR := kernel
@@ -14,7 +14,7 @@ KERNEL_OBJS := $(BUILD_DIR)/kernel.o $(KERNEL_BASE_OBJS)
 KERNEL_FREEDOOM_OBJS := $(BUILD_DIR)/kernel_freedoom.o $(KERNEL_BASE_OBJS) $(BUILD_DIR)/freedoom_wad.o $(BUILD_DIR)/freedoom_wad_probe.o $(BUILD_DIR)/freedoom2_wad.o
 
 help:
-	@echo "Targets: sanity build build-freedoom boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input playable hardening visible-demo run clean"
+	@echo "Targets: sanity build build-freedoom boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input playable hardening assert-panic visible-demo run clean"
 	@echo "Milestone 1: build a minimal QEMU-bootable serial kernel."
 	@echo "Milestone 2: verify deterministic VGA text-mode display smoke."
 	@echo "Milestone 3: verify PS/2 keyboard scancode input smoke."
@@ -31,6 +31,7 @@ help:
 	@echo "Milestone 8g: verify QEMU-injected PS/2 input reaches Doom key events."
 	@echo "Milestone 8 final: verify sustained QEMU Doom/Freedoom demo and artifacts."
 	@echo "Hardening: verify WAD bounds and libc compatibility shim error handling."
+	@echo "Assert/panic: verify freestanding assert diagnostics and NDEBUG behavior."
 
 sanity:
 	@./evaluate.sh sanity
@@ -165,6 +166,9 @@ playable:
 
 hardening:
 	@./evaluate.sh hardening
+
+assert-panic:
+	@./evaluate.sh assert-panic
 
 visible-demo:
 	@./evaluate.sh playable
