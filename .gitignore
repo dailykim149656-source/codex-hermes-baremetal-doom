@@ -1,0 +1,26 @@
+# Build and runtime artifacts
+/build/*
+!/build/.gitkeep
+/artifacts/logs/*
+!/artifacts/logs/.gitkeep
+/artifacts/screenshots/*
+!/artifacts/screenshots/.gitkeep
+
+# Editor/OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# Generated OS outputs
+*.iso
+*.img
+*.elf
+*.bin
+*.o
+*.a
+
+# Commercial game data must never be committed
+*.wad
+!freedoom*.wad
+!test*.wad
