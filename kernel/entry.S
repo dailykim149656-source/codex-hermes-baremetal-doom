@@ -17,6 +17,11 @@
 .long MULTIBOOT_FLAGS
 .long MULTIBOOT_CHECKSUM
 #ifdef MULTIBOOT_FRAMEBUFFER
+.long 0                                 /* header_addr */
+.long 0                                 /* load_addr */
+.long 0                                 /* load_end_addr */
+.long 0                                 /* bss_end_addr */
+.long 0                                 /* entry_addr */
 .long 0                                 /* mode_type: linear graphics */
 .long 320                               /* width */
 .long 200                               /* height */

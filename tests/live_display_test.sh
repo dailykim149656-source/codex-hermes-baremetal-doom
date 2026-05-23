@@ -213,7 +213,7 @@ height = int(tokens[2])
 maxval = int(tokens[3])
 if maxval != 255:
     raise SystemExit("bad PPM max value")
-while offset < len(data) and chr(data[offset]).isspace():
+if offset < len(data) and chr(data[offset]).isspace():
     offset += 1
 pixels = data[offset:]
 if len(pixels) != width * height * 3:
