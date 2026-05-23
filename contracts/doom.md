@@ -22,6 +22,7 @@ This contract owner may modify its own implementation files and this contract. C
 ./evaluate.sh doom-kernel-link
 ./evaluate.sh doom-kernel-demo
 ./evaluate.sh doom-kernel-input
+./evaluate.sh interactive-input
 ./evaluate.sh playable
 ./evaluate.sh live-display
 ```
@@ -96,6 +97,16 @@ This contract owner may modify its own implementation files and this contract. C
 - PS/2 scancode polling maps the input to a Doom key event via `DG_GetKey`
 - serial log includes press and release `DOOM_KEY_EVENT_*` markers
 - final serial log includes `DOOM_KERNEL_INPUT_LAST_KEY=0x000000AD` and `DOOM_KERNEL_INPUT_OK`
+- No commercial WAD assets are committed
+
+### `interactive-input`
+
+- QEMU monitor injection covers up, down, left, right, space, control, enter, and escape
+- serial log includes ordered `DOOM_KEY_EVENT_FULL` down/up pairs for every required key
+- extended arrow scancodes include `extended=0x00000001`
+- action/menu keys include expected Set 1 scancodes and `extended=0x00000000`
+- final serial log includes `DOOM_KERNEL_INTERACTIVE_INPUT_EVENTS=0x00000010`, `DOOM_KERNEL_INTERACTIVE_INPUT_OK`, and `DOOM_KERNEL_INTERACTIVE_INPUT_CONTINUE`
+- gate emits `INTERACTIVE_INPUT_OK`
 - No commercial WAD assets are committed
 
 ### `playable`

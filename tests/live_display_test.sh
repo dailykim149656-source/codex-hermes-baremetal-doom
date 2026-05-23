@@ -158,6 +158,40 @@ from pathlib import Path
 path = sys.argv[1]
 ppm_path = sys.argv[2]
 ppm = Path(ppm_path)
+
+def read_token(data, offset):
+    length = len(data)
+    while offset < length:
+        value = data[offset]
+        if value == ord("#"):
+            while offset < length and data[offset] not in (10, 13):
+                offset += 1
+        elif chr(value).isspace():
+            offset += 1
+        else:
+            break
+    start = offset
+    while offset < length and not chr(data[offset]).isspace():
+        offset += 1
+    return data[start:offset], offset
+
+def ppm_complete(path):
+    if not path.exists() or path.stat().st_size == 0:
+        return False
+    data = path.read_bytes()
+    try:
+        magic, offset = read_token(data, 0)
+        width_token, offset = read_token(data, offset)
+        height_token, offset = read_token(data, offset)
+        maxval_token, offset = read_token(data, offset)
+        if magic != b"P6" or int(maxval_token) != 255:
+            return False
+        if offset < len(data) and chr(data[offset]).isspace():
+            offset += 1
+        return len(data) >= offset + (int(width_token) * int(height_token) * 3)
+    except (ValueError, IndexError):
+        return False
+
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 for _ in range(50):
     try:
@@ -175,10 +209,12 @@ try:
     except TimeoutError:
         pass
     sock.sendall(f"screendump {ppm_path}\n".encode("utf-8"))
-    for _ in range(100):
-        if ppm.exists() and ppm.stat().st_size > 0:
+    for _ in range(200):
+        if ppm_complete(ppm):
             break
         time.sleep(0.05)
+    else:
+        raise SystemExit("timed out waiting for complete QEMU screendump")
 finally:
     sock.close()
 PY

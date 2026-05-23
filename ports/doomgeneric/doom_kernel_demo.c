@@ -37,6 +37,10 @@ void doom_kernel_demo_smoke_test(void) {
 #ifdef DOOM_KERNEL_INPUT_SMOKE
     uint32_t key_events_before;
 #endif
+#ifdef DOOM_KERNEL_INTERACTIVE_INPUT_SMOKE
+    uint32_t interactive_key_events_before;
+    uint32_t interactive_key_events_after;
+#endif
 #ifdef DOOM_KERNEL_PLAYABLE_SMOKE
     uint32_t playable_key_events_before;
     uint32_t playable_frames_before;
@@ -67,6 +71,36 @@ void doom_kernel_demo_smoke_test(void) {
         serial_write("DOOM_KERNEL_INPUT_OK\n");
     } else {
         serial_write("DOOM_KERNEL_INPUT_BAD\n");
+    }
+#endif
+
+#ifdef DOOM_KERNEL_INTERACTIVE_INPUT_SMOKE
+    interactive_key_events_before = doom_os_key_event_count();
+    serial_write("DOOM_KERNEL_INTERACTIVE_INPUT_READY\n");
+    for (unsigned int i = 0; i < 1200u &&
+         (doom_os_key_event_count() - interactive_key_events_before) < 16u; ++i) {
+        doomgeneric_Tick();
+        doom_os_sleep_ms(10u);
+    }
+
+    interactive_key_events_after = doom_os_key_event_count();
+    serial_write("DOOM_KERNEL_INTERACTIVE_INPUT_EVENTS=");
+    serial_write_hex32(interactive_key_events_after - interactive_key_events_before);
+    serial_write("\n");
+    serial_write("DOOM_KERNEL_INTERACTIVE_INPUT_LAST_KEY=");
+    serial_write_hex32(doom_os_last_key());
+    serial_write("\n");
+    if ((interactive_key_events_after - interactive_key_events_before) >= 16u &&
+        doom_os_last_frame_checksum() != 0u) {
+        serial_write("DOOM_KERNEL_INTERACTIVE_INPUT_OK\n");
+    } else {
+        serial_write("DOOM_KERNEL_INTERACTIVE_INPUT_BAD\n");
+    }
+
+    serial_write("DOOM_KERNEL_INTERACTIVE_INPUT_CONTINUE\n");
+    for (;;) {
+        doomgeneric_Tick();
+        doom_os_sleep_ms(10u);
     }
 #endif
 

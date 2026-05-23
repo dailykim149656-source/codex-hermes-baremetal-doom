@@ -18,6 +18,7 @@ static uint32_t fake_ticks_ms;
 static uint32_t last_frame_checksum;
 static uint32_t frame_count;
 static uint32_t key_event_count;
+static uint32_t key_event_sequence;
 static uint32_t last_key;
 
 #ifdef DOOM_PORT_KERNEL
@@ -39,6 +40,7 @@ void doom_os_init(void) {
     last_frame_checksum = 0;
     frame_count = 0;
     key_event_count = 0;
+    key_event_sequence = 0;
     last_key = 0;
 #ifdef DOOM_PORT_KERNEL
     keyboard_extended_scancode = 0;
@@ -75,9 +77,21 @@ void doom_os_sleep_ms(uint32_t ms) {
 }
 
 #ifdef DOOM_PORT_KERNEL
-static void record_key_event(int pressed, unsigned char doom_key) {
+static void record_key_event(int pressed, unsigned char doom_key, unsigned char scancode, int extended) {
     ++key_event_count;
+    ++key_event_sequence;
     last_key = (uint32_t)doom_key;
+    serial_write("DOOM_KEY_EVENT_FULL seq=");
+    serial_write_hex32(key_event_sequence);
+    serial_write(" pressed=");
+    serial_write_hex32((unsigned int)pressed);
+    serial_write(" key=");
+    serial_write_hex32((unsigned int)doom_key);
+    serial_write(" scancode=");
+    serial_write_hex32((unsigned int)scancode);
+    serial_write(" extended=");
+    serial_write_hex32((unsigned int)extended);
+    serial_write("\n");
     serial_write("DOOM_KEY_EVENT_PRESSED=");
     serial_write_hex32((unsigned int)pressed);
     serial_write("\n");
@@ -139,6 +153,7 @@ int doom_os_get_key(int *pressed, unsigned char *doom_key) {
     for (;;) {
         unsigned char scancode = 0;
         int is_release;
+        int extended;
         unsigned char mapped_key;
 
         if (!keyboard_read_scancode(&scancode)) {
@@ -152,7 +167,8 @@ int doom_os_get_key(int *pressed, unsigned char *doom_key) {
 
         is_release = (scancode & 0x80u) != 0;
         scancode &= 0x7Fu;
-        mapped_key = map_set1_scancode(scancode, keyboard_extended_scancode);
+        extended = keyboard_extended_scancode;
+        mapped_key = map_set1_scancode(scancode, extended);
         keyboard_extended_scancode = 0;
 
         if (mapped_key == 0u) {
@@ -166,7 +182,7 @@ int doom_os_get_key(int *pressed, unsigned char *doom_key) {
             *doom_key = mapped_key;
         }
 
-        record_key_event(is_release ? 0 : 1, mapped_key);
+        record_key_event(is_release ? 0 : 1, mapped_key, scancode, extended);
         return 1;
     }
 #else

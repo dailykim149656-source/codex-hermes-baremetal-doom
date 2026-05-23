@@ -115,6 +115,10 @@ run_live_display() {
   "$ROOT_DIR/tests/live_display_test.sh"
 }
 
+run_interactive_input() {
+  "$ROOT_DIR/tests/interactive_input_test.sh"
+}
+
 case "$TARGET" in
   sanity)
     require_file "PRD.md"
@@ -187,6 +191,9 @@ case "$TARGET" in
   doom-kernel-input)
     run_doom_kernel_input
     ;;
+  interactive-input)
+    run_interactive_input
+    ;;
   playable)
     "$ROOT_DIR/tests/playable_test.sh"
     ;;
@@ -216,6 +223,7 @@ case "$TARGET" in
     "$0" doom-kernel-link
     "$0" doom-kernel-demo
     "$0" doom-kernel-input
+    "$0" interactive-input
     "$0" playable
     "$0" live-display
     "$0" hardening
@@ -224,7 +232,7 @@ case "$TARGET" in
     ;;
   *)
     echo "Unknown target: $TARGET" >&2
-    echo "Usage: $0 {sanity|deps|build|boot|display|input|timer|runtime|doom-init|doom-frame|doom-os-bridge|freedoom-host|freedoom-qemu|doom-kernel-compile|doom-kernel-link|doom-kernel-demo|doom-kernel-input|playable|live-display|hardening|assert-panic|all}" >&2
+    echo "Usage: $0 {sanity|deps|build|boot|display|input|timer|runtime|doom-init|doom-frame|doom-os-bridge|freedoom-host|freedoom-qemu|doom-kernel-compile|doom-kernel-link|doom-kernel-demo|doom-kernel-input|interactive-input|playable|live-display|hardening|assert-panic|all}" >&2
     exit 2
     ;;
 esac

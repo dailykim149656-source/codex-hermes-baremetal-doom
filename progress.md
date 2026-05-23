@@ -250,6 +250,24 @@ Known gaps:
 - QEMU 8.2.2 `-kernel` reports `multiboot knows VBE. we don't` and does not provide Multiboot framebuffer metadata in this environment, so the automated proof uses the VGA text color-cell fallback rather than a linear RGB framebuffer.
 - This is a visible live-surface gate, not yet a full human-playable graphical desktop session with sound or OS services.
 
+## Milestone 10: Interactive Doom input gate
+
+Status: complete for polling PS/2 multi-key press/release smoke
+
+Completed:
+
+- Added `tests/interactive_input_test.sh`, `./evaluate.sh interactive-input`, `make interactive-input`, and `make interactive-demo`.
+- Extended `ports/doomgeneric/doom_os_glue.c` with `DOOM_KEY_EVENT_FULL` serial markers containing sequence, pressed state, Doom key, Set 1 scancode, and extended-prefix state.
+- Extended `ports/doomgeneric/doom_kernel_demo.c` with `DOOM_KERNEL_INTERACTIVE_INPUT_SMOKE`, which waits for the interactive event matrix and then keeps ticking for a manual windowed session.
+- Verified `./evaluate.sh interactive-input` returns `INTERACTIVE_INPUT_OK`.
+- Verified `artifacts/logs/interactive-input.log` contains ordered down/up pairs for up, down, left, right, space, control, enter, and escape.
+- Documented a manual QEMU window command using `build/kernel_doom_interactive_input.elf`.
+
+Known gaps:
+
+- M10 still uses polling PS/2 input, not IDT/PIC/IRQ-backed keyboard delivery.
+- Automated verification uses QEMU monitor injection. The manual windowed command is documented separately and remains environment-dependent on the available QEMU display backend.
+
 ## Hermes agent-driven reproduction closeout
 
 Status: complete for run evidence and visible preview polish
@@ -299,4 +317,4 @@ Status: documented
 
 Next:
 
-- Keep `./evaluate.sh all` green as the full regression gate and continue the roadmap from M10 human-playable keyboard input and deeper OS behavior.
+- Keep `./evaluate.sh all` green as the full regression gate and continue the roadmap from M11 interrupt-driven kernel behavior and deeper OS work.

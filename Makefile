@@ -1,4 +1,4 @@
-.PHONY: sanity build build-freedoom clean run boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input playable live-display hardening assert-panic visible-demo help
+.PHONY: sanity build build-freedoom clean run boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input interactive-input playable live-display hardening assert-panic visible-demo interactive-demo help
 
 BUILD_DIR := build
 KERNEL_DIR := kernel
@@ -14,7 +14,7 @@ KERNEL_OBJS := $(BUILD_DIR)/kernel.o $(KERNEL_BASE_OBJS)
 KERNEL_FREEDOOM_OBJS := $(BUILD_DIR)/kernel_freedoom.o $(KERNEL_BASE_OBJS) $(BUILD_DIR)/freedoom_wad.o $(BUILD_DIR)/freedoom_wad_probe.o $(BUILD_DIR)/freedoom2_wad.o
 
 help:
-	@echo "Targets: sanity build build-freedoom boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input playable live-display hardening assert-panic visible-demo run clean"
+	@echo "Targets: sanity build build-freedoom boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input interactive-input playable live-display hardening assert-panic visible-demo interactive-demo run clean"
 	@echo "Milestone 1: build a minimal QEMU-bootable serial kernel."
 	@echo "Milestone 2: verify deterministic VGA text-mode display smoke."
 	@echo "Milestone 3: verify PS/2 keyboard scancode input smoke."
@@ -31,6 +31,7 @@ help:
 	@echo "Milestone 8g: verify QEMU-injected PS/2 input reaches Doom key events."
 	@echo "Milestone 8 final: verify sustained QEMU Doom/Freedoom demo and artifacts."
 	@echo "Milestone 9: verify Doom/Freedoom frames blit to a QEMU-visible live display surface."
+	@echo "Milestone 10: verify multi-key press/release input for interactive Doom control."
 	@echo "Hardening: verify WAD bounds and libc compatibility shim error handling."
 	@echo "Assert/panic: verify freestanding assert diagnostics and NDEBUG behavior."
 
@@ -162,6 +163,9 @@ doom-kernel-demo:
 doom-kernel-input:
 	@./evaluate.sh doom-kernel-input
 
+interactive-input:
+	@./evaluate.sh interactive-input
+
 playable:
 	@./evaluate.sh playable
 
@@ -177,6 +181,10 @@ assert-panic:
 visible-demo:
 	@./evaluate.sh playable
 	@echo "VISIBLE_DEMO_OK artifacts/screenshots/demo.html"
+
+interactive-demo:
+	@./evaluate.sh interactive-input
+	@echo "Run manually: qemu-system-x86_64 -kernel build/kernel_doom_interactive_input.elf -serial stdio -display gtk -no-reboot -no-shutdown"
 
 run: build
 	@if ! command -v qemu-system-x86_64 >/dev/null 2>&1; then \

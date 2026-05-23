@@ -8,7 +8,7 @@ The point is not that an AI agent magically wrote an operating system in one sho
 
 ## Current status
 
-**Status: complete through M9 live-display gate.**
+**Status: complete through M10 interactive-input gate.**
 
 The full regression gate passes:
 
@@ -26,10 +26,13 @@ The final playable gate boots the kernel in QEMU, loads embedded Freedoom data t
 
 The M9 live-display gate proves a separate visible-surface path: `DG_DrawFrame()` copies real Doom/Freedoom frames to a QEMU display surface and captures a headless VNC-backed `screendump`. In this QEMU `-kernel` environment Multiboot framebuffer metadata is not provided, so the automated gate falls back to a VGA text color-cell live surface while preserving the framebuffer blit path for bootloaders that do provide one.
 
+The M10 interactive-input gate proves the current polling PS/2 path can deliver deterministic Doom key press/release events for arrows, space, control, enter, and escape. It does not claim IRQ-backed input; interrupt-driven keyboard delivery remains a later milestone.
+
 Primary proof artifacts after running the gate:
 
 - `artifacts/logs/all.log` or `artifacts/logs/all-post-commit.log`
 - `artifacts/logs/playable.log`
+- `artifacts/logs/interactive-input.log`
 - `artifacts/logs/live-display.log`
 - `artifacts/screenshots/demo.ppm`
 - `artifacts/screenshots/demo.png`
@@ -78,6 +81,25 @@ Then open:
 artifacts/screenshots/live-display.html
 ```
 
+For the M10 interactive-input gate:
+
+```bash
+./evaluate.sh interactive-input
+```
+
+For a manual windowed smoke session after the gate has built the dedicated kernel:
+
+```bash
+qemu-system-x86_64 \
+  -kernel build/kernel_doom_interactive_input.elf \
+  -serial stdio \
+  -display gtk \
+  -no-reboot \
+  -no-shutdown
+```
+
+Focus the QEMU window and use arrows, space, control, enter, and escape. The serial output should show `DOOM_KEY_EVENT_FULL` lines. On systems without GTK display support, use an available QEMU display backend such as SDL or VNC.
+
 ## Milestone gates
 
 Every milestone is executable through `evaluate.sh`:
@@ -100,6 +122,7 @@ Every milestone is executable through `evaluate.sh`:
 | `doom-kernel-link` | Upstream doomgeneric objects linked into kernel | `DOOM_KERNEL_LINK_OK` |
 | `doom-kernel-demo` | Real upstream Doom/Freedoom frame inside QEMU | `DOOM_KERNEL_DEMO_OK` |
 | `doom-kernel-input` | QEMU keyboard input reaches Doom key events | `DOOM_KERNEL_INPUT_OK` |
+| `interactive-input` | Multi-key Doom input press/release ordering through QEMU injection | `INTERACTIVE_INPUT_OK` |
 | `playable` | Sustained QEMU Doom/Freedoom loop with injected input | `PLAYABLE_OK` |
 | `live-display` | Doom/Freedoom frames copied to a QEMU-visible live display surface | `LIVE_DISPLAY_OK` |
 | `hardening` | Host-side WAD bounds and libc shim error-handling regression checks | `HARDENING_OK` |
@@ -154,6 +177,7 @@ The evaluator is serial-log-first: a gate passes only when the expected marker a
 - There is no POSIX environment, multitasking, networking, sound, or persistent filesystem.
 - Sound is intentionally no-op in the current smoke/demo path.
 - The automated final proof is still serial-log/checksum anchored; M9 adds a QEMU display-surface screendump, but the current headless gate uses a VGA text color-cell fallback because QEMU `-kernel` does not provide Multiboot framebuffer metadata here.
+- M10 proves polling PS/2 Set 1 press/release ordering through QEMU input. It is not IRQ-backed input and does not add sound, networking, filesystem, or multitasking.
 - QEMU is required for meaningful OS validation; `make build` alone is not enough proof.
 
 ## Reproduction evidence
