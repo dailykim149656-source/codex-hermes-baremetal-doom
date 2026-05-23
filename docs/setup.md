@@ -1,10 +1,8 @@
 # Setup
 
-This project is developed and tested from WSL/Linux.
+This project is developed and verified from Linux/WSL. The meaningful proof is QEMU execution through `./evaluate.sh`, not just a successful compile.
 
-## Required build tools
-
-The current M1 boot slice needs:
+## Required tools
 
 ```text
 make
@@ -13,10 +11,12 @@ ld
 objcopy
 file
 timeout
-qemu-system-x86_64  # required for live boot verification
+python3
+curl
+qemu-system-x86_64
 ```
 
-Check the environment:
+Check the local environment:
 
 ```bash
 ./scripts/check_deps.sh
@@ -28,15 +28,15 @@ Expected when everything is installed:
 DEPS_OK
 ```
 
-If QEMU is missing but build tools are present, the script exits with code `4` and prints `DEPS_PARTIAL`.
+If QEMU is missing but build tools are present, the script exits with code `4` and prints `DEPS_PARTIAL`. In that state, host-only gates may work, but QEMU OS gates are not meaningful.
 
 ## Ubuntu / WSL install
 
-Run from a normal WSL shell, not from inside Hermes, because `sudo` may require your password:
+Run from a normal WSL shell, not from inside an agent session if `sudo` may prompt for a password:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential gcc-multilib binutils file qemu-system-x86
+sudo apt-get install -y build-essential gcc-multilib binutils file curl qemu-system-x86
 ```
 
 Then verify:
@@ -44,42 +44,70 @@ Then verify:
 ```bash
 cd /mnt/f/codex_hermes_os_doom
 ./scripts/check_deps.sh
+./evaluate.sh all
+```
+
+Expected final result:
+
+```text
+ALL_PASS
+```
+
+## Fast smoke sequence
+
+If you want to see the pipeline gradually:
+
+```bash
 ./evaluate.sh sanity
 ./evaluate.sh build
 ./evaluate.sh boot
+./evaluate.sh playable
 ```
 
-Expected M1 success with QEMU installed:
+The full regression remains:
+
+```bash
+./evaluate.sh all
+```
+
+## Visible preview
+
+The playable gate writes a serial-derived frame dump and renders a small preview:
+
+```bash
+make visible-demo
+```
+
+Open:
 
 ```text
-SANITY_OK
-BUILD_OK
-BOOT_OK
+artifacts/screenshots/demo.html
 ```
 
-The boot log should contain:
+Related generated artifacts:
 
 ```text
-KERNEL_START
-BOOT_OK
+artifacts/logs/playable.log
+artifacts/screenshots/demo.ppm
+artifacts/screenshots/demo.png
+artifacts/screenshots/demo.html
+artifacts/final_report.md
+artifacts/test_report.md
+artifacts/demo_commands.md
 ```
-
-at:
-
-```text
-artifacts/logs/boot.log
-```
-
-## Why QEMU is required
-
-`make build` only proves that a freestanding kernel ELF can be produced. `./evaluate.sh boot` is the first real OS proof: QEMU must load the kernel, run the entrypoint, initialize COM1 serial, and emit the boot markers.
 
 ## Current boot strategy
 
-M1 uses the simplest path first:
+The base kernel uses the simplest QEMU path first:
 
 ```bash
 qemu-system-x86_64 -kernel build/kernel.elf -serial stdio -display none -no-reboot -no-shutdown
 ```
 
-GRUB/Limine ISO boot can be added later after the serial boot gate is stable.
+The final Doom/Freedoom gates build specialized kernel images that embed verified Freedoom data and link upstream `doomgeneric` objects into the freestanding target.
+
+## Game data policy
+
+- Do not commit commercial Doom WAD/IWAD/LMP files.
+- The harness uses Freedoom for legal/free content testing.
+- Downloaded Freedoom files live under ignored local artifact storage.
