@@ -83,6 +83,7 @@ Every milestone is executable through `evaluate.sh`:
 | `doom-kernel-demo` | Real upstream Doom/Freedoom frame inside QEMU | `DOOM_KERNEL_DEMO_OK` |
 | `doom-kernel-input` | QEMU keyboard input reaches Doom key events | `DOOM_KERNEL_INPUT_OK` |
 | `playable` | Sustained QEMU Doom/Freedoom loop with injected input | `PLAYABLE_OK` |
+| `hardening` | Host-side WAD bounds and libc shim error-handling regression checks | `HARDENING_OK` |
 | `all` | Full regression | `ALL_PASS` |
 
 ## Project layout

@@ -13,5 +13,7 @@ extern int errno;
 #define ENOTDIR 20
 #define EISDIR 21
 #define EINVAL 22
+#define ENOSYS 38
+#define EOVERFLOW 75
 
 #endif /* DOOM_KERNEL_COMPAT_ERRNO_H */

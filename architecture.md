@@ -39,7 +39,7 @@ Hermes Root Agent
 
 ## Current milestone
 
-Current milestone: Milestone 8 playable Doom/Freedoom demo is serial-verified; keep the full regression gate green.
+Current milestone: Milestone 8 playable Doom/Freedoom demo is serial-verified; keep the full regression gate green, including the host-side hardening regression gate.
 
 Recently completed:
 
@@ -58,6 +58,7 @@ Recently completed:
 - Milestone 8f: a QEMU kernel calls `doomgeneric_Create()` against embedded Freedoom, initializes the upstream renderer, and emits real Doom frame checksums from `DG_DrawFrame`.
 - Milestone 8g: QEMU-injected PS/2 keyboard input reaches `DG_GetKey()` and becomes Doom key press/release events.
 - Milestone 8h: the final playable gate runs a sustained upstream Doom/Freedoom loop inside QEMU, injects movement/action keys, verifies frame/key progress, and writes a QEMU-derived frame artifact plus demo reports.
+- Hardening gate: host-side malformed-WAD and libc compatibility shim regressions verify bounds/error behavior for the embedded WAD path and freestanding stdio/filesystem stubs.
 
 Updated plan: `docs/plans/2026-05-23-antigravity-os-doom-replication-plan.md`.
 

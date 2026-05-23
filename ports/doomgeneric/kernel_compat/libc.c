@@ -688,18 +688,45 @@ int fflush(FILE *stream) {
 
 int fseek(FILE *stream, long offset, int whence) {
     size_t base = 0u;
+    size_t new_offset;
     if (stream == 0) {
         errno = EBADF;
         return -1;
     }
 
-    if (stream->kind == FILE_KIND_WAD && whence == SEEK_END) {
+    if (whence == SEEK_SET) {
+        base = 0u;
+    } else if (stream->kind == FILE_KIND_WAD && whence == SEEK_END) {
         base = freedoom_wad_size();
     } else if (whence == SEEK_CUR) {
         base = stream->offset;
+    } else {
+        errno = EINVAL;
+        return -1;
     }
 
-    stream->offset = base + (size_t)offset;
+    if (offset < 0) {
+        size_t magnitude = (size_t)(-(offset + 1L)) + 1u;
+        if (magnitude > base) {
+            errno = EINVAL;
+            return -1;
+        }
+        new_offset = base - magnitude;
+    } else {
+        size_t add = (size_t)offset;
+        if (add > ((size_t)-1) - base) {
+            errno = EOVERFLOW;
+            return -1;
+        }
+        new_offset = base + add;
+    }
+
+    if (stream->kind == FILE_KIND_WAD && new_offset > freedoom_wad_size()) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    stream->offset = new_offset;
     return 0;
 }
 
@@ -712,12 +739,20 @@ long ftell(FILE *stream) {
 }
 
 size_t fread(void *ptr, size_t size, size_t count, FILE *stream) {
-    size_t bytes = size * count;
+    size_t bytes;
     if (stream == 0 || ptr == 0 || size == 0u) {
         return 0u;
     }
 
-    if (stream->kind != FILE_KIND_WAD || !freedoom_wad_read_at((uint32_t)stream->offset, ptr, bytes)) {
+    if (count != 0u && size > ((size_t)-1) / count) {
+        errno = EOVERFLOW;
+        return 0u;
+    }
+    bytes = size * count;
+
+    if (stream->kind != FILE_KIND_WAD || stream->offset > (size_t)UINT32_MAX ||
+        bytes > ((size_t)-1) - stream->offset ||
+        !freedoom_wad_read_at((uint32_t)stream->offset, ptr, bytes)) {
         return 0u;
     }
 
@@ -727,9 +762,21 @@ size_t fread(void *ptr, size_t size, size_t count, FILE *stream) {
 
 size_t fwrite(const void *ptr, size_t size, size_t count, FILE *stream) {
     (void)ptr;
-    if (stream != 0) {
-        stream->offset += size * count;
+    size_t bytes;
+    if (stream == 0) {
+        errno = EBADF;
+        return 0u;
     }
+    if (count != 0u && size > ((size_t)-1) / count) {
+        errno = EOVERFLOW;
+        return 0u;
+    }
+    bytes = size * count;
+    if (bytes > ((size_t)-1) - stream->offset) {
+        errno = EOVERFLOW;
+        return 0u;
+    }
+    stream->offset += bytes;
     return count;
 }
 
@@ -747,19 +794,22 @@ char *fgets(char *str, int size, FILE *stream) {
 
 int remove(const char *path) {
     (void)path;
-    return 0;
+    errno = ENOSYS;
+    return -1;
 }
 
 int rename(const char *old_path, const char *new_path) {
     (void)old_path;
     (void)new_path;
-    return 0;
+    errno = ENOSYS;
+    return -1;
 }
 
 int mkdir(const char *path, mode_t mode) {
     (void)path;
     (void)mode;
-    return 0;
+    errno = ENOSYS;
+    return -1;
 }
 
 int stat(const char *path, struct stat *buf) {
@@ -799,7 +849,8 @@ int write(int fd, const void *buf, unsigned int count) {
 
 int unlink(const char *path) {
     (void)path;
-    return 0;
+    errno = ENOSYS;
+    return -1;
 }
 
 int system(const char *command) {

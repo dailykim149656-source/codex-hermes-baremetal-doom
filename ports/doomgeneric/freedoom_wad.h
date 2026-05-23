@@ -12,6 +12,7 @@ typedef struct FreedoomWadLump {
 } FreedoomWadLump;
 
 int freedoom_wad_init(void);
+int freedoom_wad_validate_image(const unsigned char *data, size_t size);
 size_t freedoom_wad_size(void);
 uint32_t freedoom_wad_lump_count(void);
 uint32_t freedoom_wad_directory_offset(void);

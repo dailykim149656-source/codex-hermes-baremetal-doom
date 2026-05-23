@@ -244,6 +244,17 @@ Completed:
 - Verified `./evaluate.sh playable` returns `PLAYABLE_OK` after preview generation.
 - Verified `./evaluate.sh all | tee artifacts/logs/all.log` returns `ALL_PASS`.
 
+## Hardening gate: WAD/libc bounds and error behavior
+
+Status: complete for first host-side hardening slice
+
+- Added `tests/hardening_test.sh` and `./evaluate.sh hardening`.
+- Added malformed-WAD validation coverage for short headers, invalid directory offsets, and out-of-bounds lump entries.
+- Hardened the embedded Freedoom WAD initialization path to validate every directory entry before accepting an image.
+- Hardened kernel compatibility libc `fseek`, `fread`, and `fwrite` against negative offsets, WAD EOF seeks, and size/count overflow.
+- Changed unsupported filesystem mutation stubs (`remove`, `rename`, `mkdir`, `unlink`) to fail with `ENOSYS` instead of pretending success.
+- `./evaluate.sh all` now includes the hardening gate.
+
 Next:
 
 - Keep `./evaluate.sh all` green as the full regression gate and use the generated report/artifact set for demo handoff.

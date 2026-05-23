@@ -41,16 +41,46 @@ static int lump_name_matches(const unsigned char *entry_name, const char *name) 
     return 1;
 }
 
+int freedoom_wad_validate_image(const unsigned char *data, size_t size) {
+    uint32_t num_lumps;
+    uint32_t dir_offset;
+
+    if (data == 0 || size < 12u ||
+        data[0] != 'I' ||
+        data[1] != 'W' ||
+        data[2] != 'A' ||
+        data[3] != 'D') {
+        return 0;
+    }
+
+    num_lumps = read_le32(data + 4u);
+    dir_offset = read_le32(data + 8u);
+
+    if (num_lumps == 0u ||
+        (size_t)dir_offset >= size ||
+        (size_t)num_lumps > (size - (size_t)dir_offset) / 16u) {
+        return 0;
+    }
+
+    const unsigned char *directory = data + dir_offset;
+    for (uint32_t i = 0; i < num_lumps; ++i) {
+        const unsigned char *entry = directory + ((size_t)i * 16u);
+        uint32_t offset = read_le32(entry);
+        uint32_t lump_size = read_le32(entry + 4u);
+        if ((size_t)offset > size || (size_t)lump_size > size - (size_t)offset) {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
 int freedoom_wad_init(void) {
     wad_start = _binary_build_freedoom2_wad_start;
     wad_size_bytes = (size_t)(_binary_build_freedoom2_wad_end - _binary_build_freedoom2_wad_start);
     wad_ready = 0;
 
-    if (wad_size_bytes < 12u ||
-        wad_start[0] != 'I' ||
-        wad_start[1] != 'W' ||
-        wad_start[2] != 'A' ||
-        wad_start[3] != 'D') {
+    if (!freedoom_wad_validate_image(wad_start, wad_size_bytes)) {
         return 0;
     }
 
