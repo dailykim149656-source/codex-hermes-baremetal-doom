@@ -8,7 +8,7 @@ The point is not that an AI agent magically wrote an operating system in one sho
 
 ## Current status
 
-**Status: complete for the serial-verified QEMU playable demo.**
+**Status: complete through M9 live-display gate.**
 
 The full regression gate passes:
 
@@ -24,13 +24,19 @@ ALL_PASS
 
 The final playable gate boots the kernel in QEMU, loads embedded Freedoom data through the kernel-side WAD provider, initializes upstream `doomgeneric`, advances a sustained loop, injects movement/action keys through the QEMU monitor, verifies frame/key progress over serial, and generates a downsampled preview from the serial frame dump.
 
+The M9 live-display gate proves a separate visible-surface path: `DG_DrawFrame()` copies real Doom/Freedoom frames to a QEMU display surface and captures a headless VNC-backed `screendump`. In this QEMU `-kernel` environment Multiboot framebuffer metadata is not provided, so the automated gate falls back to a VGA text color-cell live surface while preserving the framebuffer blit path for bootloaders that do provide one.
+
 Primary proof artifacts after running the gate:
 
 - `artifacts/logs/all.log` or `artifacts/logs/all-post-commit.log`
 - `artifacts/logs/playable.log`
+- `artifacts/logs/live-display.log`
 - `artifacts/screenshots/demo.ppm`
 - `artifacts/screenshots/demo.png`
 - `artifacts/screenshots/demo.html`
+- `artifacts/screenshots/live-display.ppm`
+- `artifacts/screenshots/live-display.png`
+- `artifacts/screenshots/live-display.html`
 - `artifacts/final_report.md`
 - `artifacts/test_report.md`
 - `artifacts/demo_commands.md`
@@ -60,6 +66,18 @@ artifacts/screenshots/demo.html
 
 The preview is derived from QEMU serial output; it is not a hand-authored image.
 
+For the M9 live-display artifact:
+
+```bash
+./evaluate.sh live-display
+```
+
+Then open:
+
+```text
+artifacts/screenshots/live-display.html
+```
+
 ## Milestone gates
 
 Every milestone is executable through `evaluate.sh`:
@@ -83,6 +101,7 @@ Every milestone is executable through `evaluate.sh`:
 | `doom-kernel-demo` | Real upstream Doom/Freedoom frame inside QEMU | `DOOM_KERNEL_DEMO_OK` |
 | `doom-kernel-input` | QEMU keyboard input reaches Doom key events | `DOOM_KERNEL_INPUT_OK` |
 | `playable` | Sustained QEMU Doom/Freedoom loop with injected input | `PLAYABLE_OK` |
+| `live-display` | Doom/Freedoom frames copied to a QEMU-visible live display surface | `LIVE_DISPLAY_OK` |
 | `hardening` | Host-side WAD bounds and libc shim error-handling regression checks | `HARDENING_OK` |
 | `assert-panic` | Freestanding assert diagnostics and `NDEBUG` no-evaluation behavior | `ASSERT_PANIC_OK` |
 | `all` | Full regression | `ALL_PASS` |
@@ -134,7 +153,7 @@ The evaluator is serial-log-first: a gate passes only when the expected marker a
 - This is a toy OS and demo harness, not a production operating system.
 - There is no POSIX environment, multitasking, networking, sound, or persistent filesystem.
 - Sound is intentionally no-op in the current smoke/demo path.
-- The automated final proof is serial-log/checksum based with a downsampled frame preview, not a full interactive desktop capture.
+- The automated final proof is still serial-log/checksum anchored; M9 adds a QEMU display-surface screendump, but the current headless gate uses a VGA text color-cell fallback because QEMU `-kernel` does not provide Multiboot framebuffer metadata here.
 - QEMU is required for meaningful OS validation; `make build` alone is not enough proof.
 
 ## Reproduction evidence
@@ -144,6 +163,12 @@ The evaluator is serial-log-first: a gate passes only when the expected marker a
 - Demo command reference: `artifacts/demo_commands.md`
 - Test report: `artifacts/test_report.md`
 - Detailed milestone and failure history: `progress.md`, `failure_log.md`
+
+## Next roadmap
+
+The current project is a serial-verified reproduction, not a full Google I/O
+demo equivalent. The scale-up plan is documented in
+`docs/plans/2026-05-23-google-demo-level-roadmap.md`.
 
 ## Setup
 

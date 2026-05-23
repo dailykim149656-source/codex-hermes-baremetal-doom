@@ -2,6 +2,7 @@
 #include "doom_platform.h"
 
 #ifdef DOOM_PORT_KERNEL
+#include "display.h"
 #include "keyboard.h"
 #include "serial.h"
 #include "timer.h"
@@ -195,6 +196,22 @@ uint32_t doom_os_last_key(void) {
     return last_key;
 }
 
+uint32_t doom_os_live_display_frame_count(void) {
+#ifdef DOOM_PORT_KERNEL_LIVE_DISPLAY
+    return display_live_frame_count();
+#else
+    return 0;
+#endif
+}
+
+uint32_t doom_os_live_display_last_checksum(void) {
+#ifdef DOOM_PORT_KERNEL_LIVE_DISPLAY
+    return display_live_last_checksum();
+#else
+    return 0;
+#endif
+}
+
 void DG_Init(void) {
     doom_os_init();
 }
@@ -207,6 +224,14 @@ void DG_DrawFrame(void) {
 
     doom_os_draw_frame((const uint32_t *)DG_ScreenBuffer, (size_t)DOOMGENERIC_RESX * (size_t)DOOMGENERIC_RESY);
     ++frame_count;
+
+#ifdef DOOM_PORT_KERNEL_LIVE_DISPLAY
+    if (display_blit_argb32_frame((const unsigned int *)DG_ScreenBuffer, (unsigned int)DOOMGENERIC_RESX, (unsigned int)DOOMGENERIC_RESY)) {
+        serial_write("LIVE_DISPLAY_FRAME_CHECKSUM=");
+        serial_write_hex32(display_live_last_checksum());
+        serial_write("\n");
+    }
+#endif
 
 #ifdef DOOM_PORT_KERNEL_FRAME_LOG
     serial_write("DOOM_KERNEL_FRAME_CHECKSUM=");

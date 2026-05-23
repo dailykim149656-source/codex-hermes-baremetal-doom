@@ -4,7 +4,11 @@
  */
 
 .set MULTIBOOT_MAGIC, 0x1BADB002
-.set MULTIBOOT_FLAGS, 0x00000003        /* align modules, request memory info */
+#ifdef MULTIBOOT_FRAMEBUFFER
+.set MULTIBOOT_FLAGS, 0x00000007        /* align modules, memory info, video mode */
+#else
+.set MULTIBOOT_FLAGS, 0x00000003        /* align modules, memory info */
+#endif
 .set MULTIBOOT_CHECKSUM, -(MULTIBOOT_MAGIC + MULTIBOOT_FLAGS)
 
 .section .multiboot,"a"
@@ -12,6 +16,12 @@
 .long MULTIBOOT_MAGIC
 .long MULTIBOOT_FLAGS
 .long MULTIBOOT_CHECKSUM
+#ifdef MULTIBOOT_FRAMEBUFFER
+.long 0                                 /* mode_type: linear graphics */
+.long 320                               /* width */
+.long 200                               /* height */
+.long 32                                /* depth */
+#endif
 
 .section .bss
 .align 16

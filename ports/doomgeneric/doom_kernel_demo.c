@@ -43,6 +43,10 @@ void doom_kernel_demo_smoke_test(void) {
     uint32_t playable_frames_after;
     uint32_t playable_key_events_after;
 #endif
+#ifdef DOOM_KERNEL_LIVE_DISPLAY_SMOKE
+    uint32_t live_frames_before;
+    uint32_t live_frames_after;
+#endif
 
     serial_write("DOOM_KERNEL_DEMO_START\n");
     doomgeneric_Create((int)(sizeof(doom_kernel_demo_argv) / sizeof(doom_kernel_demo_argv[0])), doom_kernel_demo_argv);
@@ -92,6 +96,30 @@ void doom_kernel_demo_smoke_test(void) {
         serial_write("DOOM_KERNEL_PLAYABLE_OK\n");
     } else {
         serial_write("DOOM_KERNEL_PLAYABLE_BAD\n");
+    }
+#endif
+
+#ifdef DOOM_KERNEL_LIVE_DISPLAY_SMOKE
+    live_frames_before = doom_os_live_display_frame_count();
+    serial_write("DOOM_KERNEL_LIVE_DISPLAY_READY\n");
+    for (unsigned int i = 0; i < 96u; ++i) {
+        doomgeneric_Tick();
+        doom_os_sleep_ms(10u);
+    }
+
+    live_frames_after = doom_os_live_display_frame_count();
+    serial_write("DOOM_KERNEL_LIVE_DISPLAY_FRAMES=");
+    serial_write_hex32(live_frames_after - live_frames_before);
+    serial_write("\n");
+    serial_write("DOOM_KERNEL_LIVE_DISPLAY_CHECKSUM=");
+    serial_write_hex32(doom_os_live_display_last_checksum());
+    serial_write("\n");
+    if ((live_frames_after - live_frames_before) >= 8u &&
+        doom_os_live_display_last_checksum() != 0u &&
+        doom_os_last_frame_checksum() != 0u) {
+        serial_write("DOOM_KERNEL_LIVE_DISPLAY_OK\n");
+    } else {
+        serial_write("DOOM_KERNEL_LIVE_DISPLAY_BAD\n");
     }
 #endif
 

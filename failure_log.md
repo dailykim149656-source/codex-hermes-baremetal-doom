@@ -149,6 +149,25 @@ Resolved:
 - Updated `scripts/render_demo_preview.py` to consume exactly one delimiter byte after the PPM header.
 - Re-run `./evaluate.sh playable` after the fix before closeout.
 
+## 2026-05-23 - M9 live-display framebuffer and screendump assumptions
+
+Command:
+`./evaluate.sh live-display`
+
+Observed:
+- First run booted the live-display kernel but logged `DISPLAY_FRAMEBUFFER_MISSING` and never reached `DOOM_KERNEL_LIVE_DISPLAY_READY`.
+- After adding a VGA text live-surface fallback, the kernel reached `DOOM_KERNEL_LIVE_DISPLAY_OK`, but `artifacts/screenshots/live-display.ppm` was not created.
+
+Facts:
+- The live-display ELF booted and passed `BOOT_OK`.
+- QEMU 8.2.2 logged `multiboot knows VBE. we don't`, and the Multiboot info did not include framebuffer metadata.
+- QEMU monitor `screendump` needs a display backend; `-display none` left no display surface to dump.
+
+Resolved:
+- Kept the Multiboot framebuffer request and RGB blit path, but added a VGA text color-cell live-surface fallback for the current `-kernel` environment.
+- Changed `tests/live_display_test.sh` to use a headless VNC display backend for `screendump`.
+- Verified `./evaluate.sh live-display` returns `LIVE_DISPLAY_OK` and generates `artifacts/screenshots/live-display.ppm`, `.png`, and `.html`.
+
 When a target fails, append entries using this format:
 
 ```markdown

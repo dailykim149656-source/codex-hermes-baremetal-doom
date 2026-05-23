@@ -111,6 +111,10 @@ run_assert_panic() {
   "$ROOT_DIR/tests/assert_panic_test.sh"
 }
 
+run_live_display() {
+  "$ROOT_DIR/tests/live_display_test.sh"
+}
+
 case "$TARGET" in
   sanity)
     require_file "PRD.md"
@@ -186,6 +190,9 @@ case "$TARGET" in
   playable)
     "$ROOT_DIR/tests/playable_test.sh"
     ;;
+  live-display)
+    run_live_display
+    ;;
   hardening)
     run_hardening
     ;;
@@ -210,13 +217,14 @@ case "$TARGET" in
     "$0" doom-kernel-demo
     "$0" doom-kernel-input
     "$0" playable
+    "$0" live-display
     "$0" hardening
     "$0" assert-panic
     echo "ALL_PASS"
     ;;
   *)
     echo "Unknown target: $TARGET" >&2
-    echo "Usage: $0 {sanity|deps|build|boot|display|input|timer|runtime|doom-init|doom-frame|doom-os-bridge|freedoom-host|freedoom-qemu|doom-kernel-compile|doom-kernel-link|doom-kernel-demo|doom-kernel-input|playable|hardening|assert-panic|all}" >&2
+    echo "Usage: $0 {sanity|deps|build|boot|display|input|timer|runtime|doom-init|doom-frame|doom-os-bridge|freedoom-host|freedoom-qemu|doom-kernel-compile|doom-kernel-link|doom-kernel-demo|doom-kernel-input|playable|live-display|hardening|assert-panic|all}" >&2
     exit 2
     ;;
 esac

@@ -27,6 +27,7 @@ These instructions apply to the Hermes OS-Doom harness repository.
   - `./evaluate.sh doom-kernel-demo`
   - `./evaluate.sh doom-kernel-input`
   - `./evaluate.sh playable`
+  - `./evaluate.sh live-display`
   - `./evaluate.sh hardening`
   - `./evaluate.sh assert-panic`
   - `./evaluate.sh all`

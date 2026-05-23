@@ -26,6 +26,8 @@ uint32_t doom_os_last_frame_checksum(void);
 uint32_t doom_os_frame_count(void);
 uint32_t doom_os_key_event_count(void);
 uint32_t doom_os_last_key(void);
+uint32_t doom_os_live_display_frame_count(void);
+uint32_t doom_os_live_display_last_checksum(void);
 
 int doom_wad_is_allowed_path(const char *path);
 DoomInitResult doom_host_init(const DoomHostConfig *config);

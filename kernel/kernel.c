@@ -25,6 +25,7 @@ void kernel_main(unsigned int multiboot_magic, unsigned int multiboot_info_addr)
 
     if (multiboot_magic == MULTIBOOT_BOOTLOADER_MAGIC) {
         serial_write("BOOT_OK\n");
+        display_configure_from_multiboot(multiboot_info_addr);
         display_smoke_test();
         timer_smoke_test();
         runtime_smoke_test();

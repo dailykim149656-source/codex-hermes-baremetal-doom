@@ -33,13 +33,13 @@ Hermes Root Agent
 - Target emulator: QEMU x86_64
 - Boot path: Multiboot v1 ELF loaded directly by QEMU `-kernel`
 - Kernel language: freestanding C with small assembly entrypoints
-- Test signal: serial log first, deterministic VGA text checksum for display smoke, QEMU-injected keyboard input, PIT-backed timer smoke, runtime/heap smoke, host-compiled doomgeneric init smoke, deterministic doomgeneric frame artifact, QEMU-verified Doom platform bridge smoke, host-verified full doomgeneric/Freedoom frame smoke, QEMU-verified embedded Freedoom WAD provider smoke, freestanding upstream doomgeneric kernel compile smoke, QEMU-verified full-engine object link smoke, QEMU-verified real upstream Doom/Freedoom frame smoke, QEMU-verified Doom key event bridge smoke, and QEMU-verified sustained playable demo smoke
+- Test signal: serial log first, deterministic VGA text checksum for display smoke, QEMU-injected keyboard input, PIT-backed timer smoke, runtime/heap smoke, host-compiled doomgeneric init smoke, deterministic doomgeneric frame artifact, QEMU-verified Doom platform bridge smoke, host-verified full doomgeneric/Freedoom frame smoke, QEMU-verified embedded Freedoom WAD provider smoke, freestanding upstream doomgeneric kernel compile smoke, QEMU-verified full-engine object link smoke, QEMU-verified real upstream Doom/Freedoom frame smoke, QEMU-verified Doom key event bridge smoke, QEMU-verified sustained playable demo smoke, and QEMU screendump-verified live display smoke
 - Game engine: `doomgeneric`
 - Game data: Freedoom or generated test WAD only; no commercial Doom WAD
 
 ## Current milestone
 
-Current milestone: Milestone 8 playable Doom/Freedoom demo is serial-verified; keep the full regression gate green, including host-side hardening and assert/panic regression gates.
+Current milestone: Milestone 9 live-display is verified; keep the full regression gate green, including playable, live-display, host-side hardening, and assert/panic regression gates.
 
 Recently completed:
 
@@ -58,9 +58,12 @@ Recently completed:
 - Milestone 8f: a QEMU kernel calls `doomgeneric_Create()` against embedded Freedoom, initializes the upstream renderer, and emits real Doom frame checksums from `DG_DrawFrame`.
 - Milestone 8g: QEMU-injected PS/2 keyboard input reaches `DG_GetKey()` and becomes Doom key press/release events.
 - Milestone 8h: the final playable gate runs a sustained upstream Doom/Freedoom loop inside QEMU, injects movement/action keys, verifies frame/key progress, and writes a QEMU-derived frame artifact plus demo reports.
+- Milestone 9: `DG_DrawFrame()` copies real Doom/Freedoom frames to a QEMU-visible live display surface and the gate captures `artifacts/screenshots/live-display.ppm/png/html`; current QEMU `-kernel` runs do not provide Multiboot framebuffer metadata, so the automated proof uses the VGA text color-cell fallback while retaining the framebuffer blit path.
 - Hardening gate: host-side malformed-WAD and libc compatibility shim regressions verify bounds/error behavior for the embedded WAD path and freestanding stdio/filesystem stubs.
 - Assert/panic gate: freestanding `assert()` failures emit `KERNEL_ASSERT_FAIL file:line expr` before aborting, while `NDEBUG` keeps assertions side-effect free.
 
 Updated plan: `docs/plans/2026-05-23-antigravity-os-doom-replication-plan.md`.
+
+Scale-up roadmap: `docs/plans/2026-05-23-google-demo-level-roadmap.md`.
 
 The project is explicitly modeled after the public Google I/O Antigravity OS/Doom demo pattern: use Doom/Freedoom as the final integration pressure test, but build bottom-up through executable QEMU gates. Hermes acts as root orchestrator/evaluator; Codex or Hermes subagents act as narrow implementation workers.

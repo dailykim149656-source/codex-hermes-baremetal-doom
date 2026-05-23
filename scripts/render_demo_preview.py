@@ -86,13 +86,14 @@ def write_png(path: pathlib.Path, width: int, height: int, pixels: bytes) -> Non
     path.write_bytes(payload)
 
 
-def write_html(path: pathlib.Path, png_path: pathlib.Path, width: int, height: int) -> None:
+def write_html(path: pathlib.Path, ppm_path: pathlib.Path, png_path: pathlib.Path, width: int, height: int) -> None:
     encoded = base64.b64encode(png_path.read_bytes()).decode("ascii")
+    title = png_path.stem.replace("-", " ").title()
     path.write_text(
         f"""<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Hermes OS-Doom Demo Preview</title>
+<title>Hermes OS-Doom {title} Preview</title>
 <style>
   body {{
     margin: 0;
@@ -117,10 +118,10 @@ def write_html(path: pathlib.Path, png_path: pathlib.Path, width: int, height: i
   }}
 </style>
 <main>
-  <h1>Hermes OS-Doom Demo Preview</h1>
-  <p>Generated from the QEMU serial frame dump produced by <code>./evaluate.sh playable</code>.</p>
+  <h1>Hermes OS-Doom {title} Preview</h1>
+  <p>Generated from the QEMU demo artifact produced by the matching <code>evaluate.sh</code> gate.</p>
   <img alt="Downsampled Doom/Freedoom frame from the QEMU kernel demo" width="{width}" height="{height}" src="data:image/png;base64,{encoded}">
-  <p>Source frame: <code>artifacts/screenshots/demo.ppm</code>. Preview: <code>artifacts/screenshots/demo.png</code>.</p>
+  <p>Source frame: <code>{ppm_path.as_posix()}</code>. Preview: <code>{png_path.as_posix()}</code>.</p>
 </main>
 </html>
 """,
@@ -138,7 +139,7 @@ def main(argv: list[str]) -> int:
     html_path = pathlib.Path(argv[3])
     width, height, pixels = read_ppm(ppm_path)
     write_png(png_path, width, height, pixels)
-    write_html(html_path, png_path, width, height)
+    write_html(html_path, ppm_path, png_path, width, height)
     print(f"DEMO_PREVIEW_OK {png_path} {html_path}")
     return 0
 

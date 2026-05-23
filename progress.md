@@ -230,6 +230,26 @@ Completed:
 - Verified `artifacts/logs/playable.log` includes `DOOM_KERNEL_PLAYABLE_READY`, `DOOM_KERNEL_PLAYABLE_FRAMES=0x00000140`, `DOOM_KERNEL_PLAYABLE_KEYS=0x00000006`, `DOOM_KERNEL_PLAYABLE_OK`, and real frame checksum markers.
 - Verified `artifacts/screenshots/demo.ppm`, `artifacts/final_report.md`, `artifacts/demo_commands.md`, and `artifacts/test_report.md` are generated.
 
+## Milestone 9: Live Doom display gate
+
+Status: complete for QEMU-visible live-surface smoke
+
+Completed:
+
+- Added `tests/live_display_test.sh`, `./evaluate.sh live-display`, and `make live-display`.
+- Added a live display surface path in `drivers/display.c`: Multiboot framebuffer RGB blit when metadata is available, with a VGA text color-cell fallback for the current QEMU `-kernel` path.
+- Extended `DG_DrawFrame()` so real Doom/Freedoom frames are copied to the display live surface while preserving `DOOM_KERNEL_FRAME_CHECKSUM`.
+- Extended the kernel Doom demo with `DOOM_KERNEL_LIVE_DISPLAY_SMOKE`.
+- Verified `./evaluate.sh live-display` returns `LIVE_DISPLAY_OK`.
+- Verified `./evaluate.sh all` returns `ALL_PASS` with `live-display` included.
+- Verified `artifacts/logs/live-display.log` includes `DISPLAY_LIVE_SURFACE=VGA_TEXT`, `DISPLAY_LIVE_SURFACE_OK`, repeated `LIVE_DISPLAY_FRAME_CHECKSUM`, `DOOM_KERNEL_LIVE_DISPLAY_FRAMES=0x00000060`, `DOOM_KERNEL_LIVE_DISPLAY_OK`, and `DOOM_KERNEL_DEMO_OK`.
+- Verified `artifacts/screenshots/live-display.ppm`, `artifacts/screenshots/live-display.png`, and `artifacts/screenshots/live-display.html` are generated from QEMU monitor `screendump`.
+
+Known gaps:
+
+- QEMU 8.2.2 `-kernel` reports `multiboot knows VBE. we don't` and does not provide Multiboot framebuffer metadata in this environment, so the automated proof uses the VGA text color-cell fallback rather than a linear RGB framebuffer.
+- This is a visible live-surface gate, not yet a full human-playable graphical desktop session with sound or OS services.
+
 ## Hermes agent-driven reproduction closeout
 
 Status: complete for run evidence and visible preview polish
@@ -264,6 +284,19 @@ Status: complete for assert failure logging and release-build no-op behavior
 - Preserved standard `NDEBUG` behavior so disabled assertions do not evaluate side effects.
 - `./evaluate.sh all` now includes the assert/panic gate.
 
+## Google I/O level roadmap
+
+Status: documented
+
+- Added `docs/plans/2026-05-23-google-demo-level-roadmap.md`.
+- The roadmap defines the gap between the current serial-verified reproduction
+  and a Google-demo-level target across live display, human-playable input,
+  interrupt-driven kernel behavior, OS depth, real Hermes swarm evidence, and
+  public demo packaging.
+- The roadmap keeps the current project claim conservative: the repo is an
+  auditable scaled-down reproduction today, not a claim of parity with Google's
+  private demo.
+
 Next:
 
-- Keep `./evaluate.sh all` green as the full regression gate and use the generated report/artifact set for demo handoff.
+- Keep `./evaluate.sh all` green as the full regression gate and continue the roadmap from M10 human-playable keyboard input and deeper OS behavior.

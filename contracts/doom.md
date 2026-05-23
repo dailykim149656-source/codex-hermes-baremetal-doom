@@ -23,6 +23,7 @@ This contract owner may modify its own implementation files and this contract. C
 ./evaluate.sh doom-kernel-demo
 ./evaluate.sh doom-kernel-input
 ./evaluate.sh playable
+./evaluate.sh live-display
 ```
 
 ## PASS criteria
@@ -105,6 +106,15 @@ This contract owner may modify its own implementation files and this contract. C
 - a QEMU-derived frame artifact is written to `artifacts/screenshots/demo.ppm`
 - visible preview artifacts are written to `artifacts/screenshots/demo.png` and `artifacts/screenshots/demo.html`
 - final demo handoff reports are written to `artifacts/final_report.md`, `artifacts/demo_commands.md`, and `artifacts/test_report.md`
+- No commercial WAD assets are committed
+
+### `live-display`
+
+- QEMU boots a kernel that calls upstream `DG_DrawFrame()` with embedded Freedoom data
+- `DG_DrawFrame()` preserves `DOOM_KERNEL_FRAME_CHECKSUM` while also copying frames to the display driver live-surface path
+- serial log includes `DISPLAY_LIVE_SURFACE_OK`, `LIVE_DISPLAY_FRAME_CHECKSUM`, `DOOM_KERNEL_LIVE_DISPLAY_FRAMES`, `DOOM_KERNEL_LIVE_DISPLAY_CHECKSUM`, and `DOOM_KERNEL_LIVE_DISPLAY_OK`
+- QEMU monitor `screendump` writes `artifacts/screenshots/live-display.ppm`
+- visible preview artifacts are written to `artifacts/screenshots/live-display.png` and `artifacts/screenshots/live-display.html`
 - No commercial WAD assets are committed
 
 ## Required handoff note

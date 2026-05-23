@@ -14,6 +14,7 @@ This contract owner may modify its own implementation files and this contract. C
 
 ```bash
 ./evaluate.sh display
+./evaluate.sh live-display
 ```
 
 ## PASS criteria
@@ -21,6 +22,10 @@ This contract owner may modify its own implementation files and this contract. C
 - A deterministic display smoke test runs
 - Serial log contains `DISPLAY_OK`
 - Framebuffer checksum or equivalent signal is recorded
+- The live-display gate records `DISPLAY_LIVE_SURFACE_OK`
+- If Multiboot framebuffer metadata is available, Doom frames are copied through the RGB framebuffer path
+- If QEMU `-kernel` does not provide framebuffer metadata, Doom frames are copied to the VGA text color-cell live surface instead of using a serial-derived preview
+- `artifacts/screenshots/live-display.ppm`, `.png`, and `.html` are generated from QEMU `screendump`
 
 ## Required handoff note
 
