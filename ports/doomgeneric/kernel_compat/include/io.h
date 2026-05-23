@@ -1,0 +1,4 @@
+#ifndef DOOM_KERNEL_COMPAT_IO_H
+#define DOOM_KERNEL_COMPAT_IO_H
+
+#endif /* DOOM_KERNEL_COMPAT_IO_H */

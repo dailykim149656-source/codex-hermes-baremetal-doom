@@ -10,16 +10,101 @@ doomgeneric integration, no-sound configuration, WAD loading, first-frame render
 
 This contract owner may modify its own implementation files and this contract. Cross-module changes require Root Agent approval and a progress/failure-log note.
 
-## Completion command
+## Completion commands
 
 ```bash
+./evaluate.sh doom-init
 ./evaluate.sh doom-frame
+./evaluate.sh doom-os-bridge
+./evaluate.sh freedoom-host
+./evaluate.sh freedoom-qemu
+./evaluate.sh doom-kernel-compile
+./evaluate.sh doom-kernel-link
+./evaluate.sh doom-kernel-demo
+./evaluate.sh doom-kernel-input
+./evaluate.sh playable
 ```
 
 ## PASS criteria
 
-- Doom init reaches main loop
-- First frame render marker is emitted
+### `doom-init`
+
+- doomgeneric port surface host-compiles
+- vendored upstream `doomgeneric.c` host-compiles
+- Init smoke emits `DOOM_INIT_OK`
+- No commercial WAD assets are committed
+
+### `doom-frame`
+
+- deterministic `DG_ScreenBuffer` frame passes through local `DG_DrawFrame`
+- first frame render marker is emitted
+- frame artifact is written under `artifacts/screenshots`
+- No commercial WAD assets are committed
+
+### `doom-os-bridge`
+
+- toy OS kernel links the local Doom platform bridge
+- QEMU serial log contains `DOOM_OS_FRAME_CHECKSUM` and `DOOM_OS_BRIDGE_OK`
+- Doom tick/sleep bridge uses the kernel timer surface
+- No commercial WAD assets are committed
+
+### `freedoom-host`
+
+- Freedoom 0.13.0 is downloaded into ignored `artifacts/assets/freedoom/` storage and checksum-verified
+- full upstream `doomgeneric` host-compiles with the local headless bridge
+- runtime log identifies `Freedoom: Phase 2`
+- first Freedoom frame emits `FREEDOOM_HOST_FRAME_OK`
+- No commercial WAD assets are committed
+
+### `freedoom-qemu`
+
+- verified `freedoom2.wad` is linked into a separate QEMU kernel as an ELF binary object
+- QEMU serial log contains `FREEDOOM_WAD_BYTES`, `FREEDOOM_WAD_LUMPS`, and `FREEDOOM_WAD_DIR`
+- QEMU serial log confirms provider lookup/read behavior for `PLAYPAL`, `COLORMAP`, and `MAP01`
+- QEMU serial log emits `FREEDOOM_LUMP_PROVIDER_OK`
+- No commercial WAD assets are committed
+
+### `doom-kernel-compile`
+
+- upstream doomgeneric `SRC_DOOM` sources compile with the 32-bit freestanding kernel flags
+- the compile gate uses local compatibility headers instead of host 32-bit libc headers
+- host-only `doomgeneric_xlib.c` and stdio-backed `w_file_stdc.c` are intentionally skipped for later kernel-specific replacements
+- log ends with `COMPILE_SUMMARY ok=79 failed=0` and `DOOM_KERNEL_COMPILE_OK`
+- No commercial WAD assets are committed
+
+### `doom-kernel-link`
+
+- compiled upstream doomgeneric objects link into `build/kernel_doom_link.elf`
+- kernel-side compatibility shims satisfy libc/stdio/string/math/process symbols without host libc
+- the upstream-expected `stdc_wad_file` symbol is backed by the embedded Freedoom WAD provider
+- QEMU serial log reaches `FREEDOOM_LUMP_PROVIDER_OK` from the linked full-engine kernel
+- gate emits `DOOM_KERNEL_LINK_OK`
+- No commercial WAD assets are committed
+
+### `doom-kernel-demo`
+
+- QEMU kernel calls upstream `doomgeneric_Create()` with embedded `freedoom2.wad`
+- serial log reaches `Freedoom: Phase 2` and `I_InitGraphics`
+- real upstream `DG_DrawFrame()` calls emit `DOOM_KERNEL_FRAME_CHECKSUM`
+- final serial log includes nonzero `DOOM_KERNEL_REAL_FRAME_CHECKSUM` and `DOOM_KERNEL_DEMO_OK`
+- No commercial WAD assets are committed
+
+### `doom-kernel-input`
+
+- QEMU monitor injects a key while the upstream Doom/Freedoom kernel demo is running
+- PS/2 scancode polling maps the input to a Doom key event via `DG_GetKey`
+- serial log includes press and release `DOOM_KEY_EVENT_*` markers
+- final serial log includes `DOOM_KERNEL_INPUT_LAST_KEY=0x000000AD` and `DOOM_KERNEL_INPUT_OK`
+- No commercial WAD assets are committed
+
+### `playable`
+
+- QEMU boots a kernel that runs upstream Doom/Freedoom for a sustained tick loop
+- QEMU monitor injects movement/action keys while the loop is active
+- serial log includes `DOOM_KERNEL_PLAYABLE_READY`, `DOOM_KERNEL_PLAYABLE_FRAMES`, `DOOM_KERNEL_PLAYABLE_KEYS`, and `DOOM_KERNEL_PLAYABLE_OK`
+- a QEMU-derived frame artifact is written to `artifacts/screenshots/demo.ppm`
+- visible preview artifacts are written to `artifacts/screenshots/demo.png` and `artifacts/screenshots/demo.html`
+- final demo handoff reports are written to `artifacts/final_report.md`, `artifacts/demo_commands.md`, and `artifacts/test_report.md`
 - No commercial WAD assets are committed
 
 ## Required handoff note

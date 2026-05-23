@@ -20,6 +20,89 @@ require_dir() {
   test -d "$ROOT_DIR/$1" || { echo "Missing required directory: $1" >&2; exit 1; }
 }
 
+require_cmd() {
+  command -v "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }
+}
+
+run_boot() {
+  require_file "build/kernel.elf"
+  if ! command -v qemu-system-x86_64 >/dev/null 2>&1; then
+    echo "QEMU_MISSING: install qemu-system-x86_64 to run ./evaluate.sh boot." | tee "$LOG_DIR/boot.log" >&2
+    exit 4
+  fi
+
+  set +e
+  timeout 10s qemu-system-x86_64 \
+    -kernel "$ROOT_DIR/build/kernel.elf" \
+    -serial stdio \
+    -display none \
+    -no-reboot \
+    -no-shutdown \
+    > "$LOG_DIR/boot.log" 2>&1
+  local qemu_status=$?
+  set -e
+
+  if grep -q "KERNEL_START" "$LOG_DIR/boot.log" && grep -q "BOOT_OK" "$LOG_DIR/boot.log"; then
+    echo "BOOT_OK"
+    exit 0
+  fi
+
+  echo "BOOT_FAIL: expected KERNEL_START and BOOT_OK in artifacts/logs/boot.log; qemu_status=${qemu_status}" >&2
+  exit 1
+}
+
+run_display() {
+  "$ROOT_DIR/tests/display_test.sh"
+}
+
+run_input() {
+  "$ROOT_DIR/tests/input_test.sh"
+}
+
+run_timer() {
+  "$ROOT_DIR/tests/timer_test.sh"
+}
+
+run_runtime() {
+  "$ROOT_DIR/tests/runtime_test.sh"
+}
+
+run_doom_init() {
+  "$ROOT_DIR/tests/doom_host_compile_test.sh"
+}
+
+run_doom_frame() {
+  "$ROOT_DIR/tests/doom_frame_test.sh"
+}
+
+run_doom_os_bridge() {
+  "$ROOT_DIR/tests/doom_os_bridge_test.sh"
+}
+
+run_freedoom_host() {
+  "$ROOT_DIR/tests/freedoom_host_smoke_test.sh"
+}
+
+run_freedoom_qemu() {
+  "$ROOT_DIR/tests/freedoom_qemu_wad_test.sh"
+}
+
+run_doom_kernel_compile() {
+  "$ROOT_DIR/tests/doom_kernel_compile_test.sh"
+}
+
+run_doom_kernel_link() {
+  "$ROOT_DIR/tests/doom_kernel_link_test.sh"
+}
+
+run_doom_kernel_demo() {
+  "$ROOT_DIR/tests/doom_kernel_demo_test.sh"
+}
+
+run_doom_kernel_input() {
+  "$ROOT_DIR/tests/doom_kernel_input_test.sh"
+}
+
 case "$TARGET" in
   sanity)
     require_file "PRD.md"
@@ -41,12 +124,59 @@ case "$TARGET" in
     done
     echo "SANITY_OK"
     ;;
+  deps)
+    "$ROOT_DIR/scripts/check_deps.sh"
+    ;;
   build)
     make clean
-    make build
+    make build | tee "$LOG_DIR/build.log"
+    require_file "build/kernel.elf"
+    require_file "build/kernel.bin"
     ;;
-  boot|display|input|timer|runtime|doom-init|doom-frame)
-    not_implemented "$TARGET"
+  boot)
+    run_boot
+    ;;
+  display)
+    run_display
+    ;;
+  input)
+    run_input
+    ;;
+  timer)
+    run_timer
+    ;;
+  runtime)
+    run_runtime
+    ;;
+  doom-init)
+    run_doom_init
+    ;;
+  doom-frame)
+    run_doom_frame
+    ;;
+  doom-os-bridge)
+    run_doom_os_bridge
+    ;;
+  freedoom-host)
+    run_freedoom_host
+    ;;
+  freedoom-qemu)
+    run_freedoom_qemu
+    ;;
+  doom-kernel-compile)
+    run_doom_kernel_compile
+    ;;
+  doom-kernel-link)
+    run_doom_kernel_link
+    ;;
+  doom-kernel-demo)
+    run_doom_kernel_demo
+    ;;
+  doom-kernel-input)
+    run_doom_kernel_input
+    ;;
+  playable)
+    "$ROOT_DIR/tests/playable_test.sh"
     ;;
   all)
     "$0" sanity
@@ -58,11 +188,19 @@ case "$TARGET" in
     "$0" runtime
     "$0" doom-init
     "$0" doom-frame
+    "$0" doom-os-bridge
+    "$0" freedoom-host
+    "$0" freedoom-qemu
+    "$0" doom-kernel-compile
+    "$0" doom-kernel-link
+    "$0" doom-kernel-demo
+    "$0" doom-kernel-input
+    "$0" playable
     echo "ALL_PASS"
     ;;
   *)
     echo "Unknown target: $TARGET" >&2
-    echo "Usage: $0 {sanity|build|boot|display|input|timer|runtime|doom-init|doom-frame|all}" >&2
+    echo "Usage: $0 {sanity|deps|build|boot|display|input|timer|runtime|doom-init|doom-frame|doom-os-bridge|freedoom-host|freedoom-qemu|doom-kernel-compile|doom-kernel-link|doom-kernel-demo|doom-kernel-input|playable|all}" >&2
     exit 2
     ;;
 esac

@@ -21,6 +21,7 @@ This contract owner may modify its own implementation files and this contract. C
 - Allocator smoke test passes
 - String/memory runtime primitives pass tests
 - Allocation failure paths log safely
+- M5 uses a bump allocator; `kfree` is intentionally a no-op until a real heap/free-list milestone exists
 
 ## Required handoff note
 

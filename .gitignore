@@ -5,12 +5,17 @@
 !/artifacts/logs/.gitkeep
 /artifacts/screenshots/*
 !/artifacts/screenshots/.gitkeep
+/artifacts/assets/*
+!/artifacts/assets/.gitkeep
 
 # Editor/OS noise
 .DS_Store
 Thumbs.db
 *.swp
 *.tmp
+.omx/
+.savegame/
+.default.cfg
 
 # Generated OS outputs
 *.iso
@@ -24,3 +29,8 @@ Thumbs.db
 *.wad
 !freedoom*.wad
 !test*.wad
+/build/*.wad
+
+# Python cache
+__pycache__/
+*.py[cod]
