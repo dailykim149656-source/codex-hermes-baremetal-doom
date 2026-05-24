@@ -120,7 +120,7 @@ def write_html(path: pathlib.Path, ppm_path: pathlib.Path, png_path: pathlib.Pat
 <main>
   <h1>Hermes OS-Doom {title} Preview</h1>
   <p>Generated from the QEMU demo artifact produced by the matching <code>evaluate.sh</code> gate.</p>
-  <img alt="Downsampled Doom/Freedoom frame from the QEMU kernel demo" width="{width}" height="{height}" src="data:image/png;base64,{encoded}">
+  <img alt="Doom/Freedoom frame from the QEMU kernel demo" width="{width}" height="{height}" src="data:image/png;base64,{encoded}">
   <p>Source frame: <code>{ppm_path.as_posix()}</code>. Preview: <code>{png_path.as_posix()}</code>.</p>
 </main>
 </html>

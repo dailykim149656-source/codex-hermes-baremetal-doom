@@ -2,7 +2,7 @@
 
 ## 1. 제품명
 
-**Hermes OS-Doom Harness**
+**Codex × Hermes BareMetal Doom Experiment**
 
 부제: **“AI 에이전트 팀이 검증 루프 안에서 OS core를 만들고 Doom-compatible 데모를 구동할 수 있는가?”**
 
@@ -893,7 +893,7 @@ ALL_PASS
 ### Root Agent Prompt
 
 ```text
-You are the root orchestrator for Hermes OS-Doom Harness.
+You are the root orchestrator for Codex × Hermes BareMetal Doom Experiment.
 
 Your job is not to write all code directly.
 Your job is to:
@@ -1147,7 +1147,7 @@ esac
 ## 21. README용 포지셔닝 문구
 
 ```text
-Hermes OS-Doom Harness is an experiment in long-horizon multi-agent software engineering.
+Codex × Hermes BareMetal Doom Experiment is an experiment in long-horizon multi-agent software engineering.
 
 Instead of asking one coding agent to "build an OS", the project uses Hermes Agent as an orchestrator that delegates narrow, testable tasks to isolated subagents. The system builds a minimal QEMU-bootable toy OS and attempts to port doomgeneric on top of it using a strict evaluation loop.
 
@@ -1158,7 +1158,7 @@ The core claim is that agent teams need contracts, sandboxes, logs, and executab
 한국어 버전:
 
 ```text
-Hermes OS-Doom Harness는 장기 멀티에이전트 소프트웨어 개발 실험입니다.
+Codex × Hermes BareMetal Doom Experiment는 장기 멀티에이전트 소프트웨어 개발 실험입니다.
 
 하나의 코딩 에이전트에게 “OS를 만들어라”라고 지시하는 대신, Hermes Agent를 오케스트레이터로 두고 좁고 검증 가능한 작업을 서브에이전트에 위임합니다. 시스템은 QEMU에서 부팅되는 toy OS를 만들고, 그 위에 doomgeneric을 포팅하는 것을 목표로 합니다.
 

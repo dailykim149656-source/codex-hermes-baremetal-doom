@@ -48,6 +48,7 @@ gcc "${CFLAGS[@]}" -DFREEDOOM_WAD_SMOKE -DDOOM_KERNEL_DEMO_SMOKE -c kernel/kerne
 gcc "${CFLAGS[@]}" -DDOOM_PORT_KERNEL -DDOOM_PORT_KERNEL_FRAME_LOG -DDOOM_PORT_KERNEL_FRAME_DUMP -c ports/doomgeneric/doom_os_glue.c -o "$SUPPORT_DIR/doom_os_glue_playable.o" >> "$BUILD_LOG" 2>&1
 gcc "${CFLAGS[@]}" -DDOOM_KERNEL_PLAYABLE_SMOKE -c ports/doomgeneric/doom_kernel_demo.c -o "$SUPPORT_DIR/doom_kernel_demo_playable.o" >> "$BUILD_LOG" 2>&1
 gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/libc.c -o "$SUPPORT_DIR/libc.o" >> "$BUILD_LOG" 2>&1
+gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/embedded_file.c -o "$SUPPORT_DIR/embedded_file.o" >> "$BUILD_LOG" 2>&1
 gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/w_file_embedded.c -o "$SUPPORT_DIR/w_file_embedded.o" >> "$BUILD_LOG" 2>&1
 
 mapfile -t ENGINE_OBJS < <(find "$ENGINE_DIR" -maxdepth 1 -name '*.o' | sort)
@@ -70,6 +71,7 @@ ld -m elf_i386 -T linker.ld -nostdlib -z noexecstack \
   "$BUILD_DIR/freedoom2_wad.o" \
   "$SUPPORT_DIR/doom_kernel_demo_playable.o" \
   "$SUPPORT_DIR/libc.o" \
+  "$SUPPORT_DIR/embedded_file.o" \
   "$SUPPORT_DIR/w_file_embedded.o" \
   "${ENGINE_OBJS[@]}" \
   "$LIBGCC" \
@@ -171,6 +173,11 @@ begin = re.search(r"DOOM_KERNEL_FRAME_DUMP_BEGIN width=(\d+) height=(\d+)", text
 rows = re.findall(r"DOOM_KERNEL_FRAME_DUMP_ROW=([0-9A-F]+)", text)
 if begin is None:
     raise SystemExit("missing frame dump begin")
+ready_pos = text.find("DOOM_KERNEL_PLAYABLE_READY")
+dump_pos = begin.start()
+ok_pos = text.find("DOOM_KERNEL_PLAYABLE_OK")
+if ready_pos < 0 or ok_pos < 0 or not (ready_pos < dump_pos < ok_pos):
+    raise SystemExit("frame dump must capture the playable gameplay window")
 width = int(begin.group(1))
 height = int(begin.group(2))
 if len(rows) != height:
@@ -217,7 +224,7 @@ final_report.write_text(
     "DEMO_PREVIEW_OK\n```\n\n"
     "## Primary artifacts\n\n"
     "- `artifacts/logs/playable.log`\n"
-    f"- `artifacts/screenshots/demo.ppm` -- raw {width}x{height} downsampled QEMU-derived frame\n"
+    f"- `artifacts/screenshots/demo.ppm` -- raw {width}x{height} QEMU-derived frame\n"
     "- `artifacts/screenshots/demo.png` -- dependency-free PNG preview rendered from the PPM\n"
     "- `artifacts/screenshots/demo.html` -- browser preview page\n"
     "- `artifacts/test_report.md`\n"
@@ -230,7 +237,7 @@ final_report.write_text(
     "- QEMU monitor key injection reaches `DG_GetKey()` and becomes Doom key press/release events.\n\n"
     "## Known limits\n\n"
     "- This is a toy OS/demo harness, not a production OS.\n"
-    "- The final visual proof is a serial-derived downsampled frame preview, not an interactive desktop recording.\n"
+    "- The final visual proof is a serial-derived frame preview, not an interactive desktop recording.\n"
     "- Sound is intentionally no-op.\n"
     "- There is no networking, process model, filesystem, virtual memory, or hardware target support.\n"
     "- Commercial Doom WADs are not included and must not be committed.\n",

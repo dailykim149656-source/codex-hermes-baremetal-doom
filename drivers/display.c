@@ -1,4 +1,5 @@
 #include "display.h"
+#include "multiboot.h"
 #include "serial.h"
 
 #include <stdint.h>
@@ -6,48 +7,15 @@
 #define VGA_WIDTH 80u
 #define VGA_HEIGHT 25u
 #define VGA_MEMORY ((volatile unsigned short *)0xB8000u)
+#define VGA_GRAPHICS_WIDTH 320u
+#define VGA_GRAPHICS_HEIGHT 200u
+#define VGA_GRAPHICS_MEMORY ((volatile uint8_t *)0xA0000u)
 #define VGA_COLOR_LIGHT_GREY_ON_BLUE 0x1Fu
 #define VGA_COLOR_LIGHT_GREEN_ON_BLACK 0x0Au
-#define MULTIBOOT_INFO_HAS_FRAMEBUFFER (1u << 12)
 #define LIVE_SURFACE_NONE 0u
 #define LIVE_SURFACE_FRAMEBUFFER 1u
 #define LIVE_SURFACE_VGA_TEXT 2u
-
-typedef struct __attribute__((packed)) MultibootInfo {
-    uint32_t flags;
-    uint32_t mem_lower;
-    uint32_t mem_upper;
-    uint32_t boot_device;
-    uint32_t cmdline;
-    uint32_t mods_count;
-    uint32_t mods_addr;
-    uint32_t syms[4];
-    uint32_t mmap_length;
-    uint32_t mmap_addr;
-    uint32_t drives_length;
-    uint32_t drives_addr;
-    uint32_t config_table;
-    uint32_t boot_loader_name;
-    uint32_t apm_table;
-    uint32_t vbe_control_info;
-    uint32_t vbe_mode_info;
-    uint16_t vbe_mode;
-    uint16_t vbe_interface_seg;
-    uint16_t vbe_interface_off;
-    uint16_t vbe_interface_len;
-    uint64_t framebuffer_addr;
-    uint32_t framebuffer_pitch;
-    uint32_t framebuffer_width;
-    uint32_t framebuffer_height;
-    uint8_t framebuffer_bpp;
-    uint8_t framebuffer_type;
-    uint8_t framebuffer_red_field_position;
-    uint8_t framebuffer_red_mask_size;
-    uint8_t framebuffer_green_field_position;
-    uint8_t framebuffer_green_mask_size;
-    uint8_t framebuffer_blue_field_position;
-    uint8_t framebuffer_blue_mask_size;
-} MultibootInfo;
+#define LIVE_SURFACE_VGA_GRAPHICS 3u
 
 typedef struct LiveFramebuffer {
     uintptr_t addr;
@@ -74,6 +42,89 @@ static unsigned short vga_entry(char c, unsigned char color) {
     return (unsigned short)c | ((unsigned short)color << 8);
 }
 
+static inline void outb(unsigned short port, unsigned char value) {
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+}
+
+static inline unsigned char inb(unsigned short port) {
+    unsigned char value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
+static void vga_write_registers(const unsigned char *regs) {
+    outb(0x3C2u, *regs++);
+
+    for (unsigned int i = 0; i < 5u; ++i) {
+        outb(0x3C4u, (unsigned char)i);
+        outb(0x3C5u, *regs++);
+    }
+
+    outb(0x3D4u, 0x03u);
+    outb(0x3D5u, (unsigned char)(inb(0x3D5u) | 0x80u));
+    outb(0x3D4u, 0x11u);
+    outb(0x3D5u, (unsigned char)(inb(0x3D5u) & ~0x80u));
+
+    for (unsigned int i = 0; i < 25u; ++i) {
+        outb(0x3D4u, (unsigned char)i);
+        outb(0x3D5u, *regs++);
+    }
+
+    for (unsigned int i = 0; i < 9u; ++i) {
+        outb(0x3CEu, (unsigned char)i);
+        outb(0x3CFu, *regs++);
+    }
+
+    for (unsigned int i = 0; i < 21u; ++i) {
+        (void)inb(0x3DAu);
+        outb(0x3C0u, (unsigned char)i);
+        outb(0x3C0u, *regs++);
+    }
+
+    (void)inb(0x3DAu);
+    outb(0x3C0u, 0x20u);
+}
+
+static void vga_write_rgb332_palette(void) {
+    outb(0x3C8u, 0u);
+    for (unsigned int index = 0; index < 256u; ++index) {
+        unsigned int red = ((index >> 5u) & 0x07u) * 255u / 7u;
+        unsigned int green = ((index >> 2u) & 0x07u) * 255u / 7u;
+        unsigned int blue = (index & 0x03u) * 255u / 3u;
+        outb(0x3C9u, (unsigned char)(red >> 2u));
+        outb(0x3C9u, (unsigned char)(green >> 2u));
+        outb(0x3C9u, (unsigned char)(blue >> 2u));
+    }
+}
+
+static void display_configure_vga_graphics_surface(void) {
+    static const unsigned char mode_13h_registers[] = {
+        0x63u,
+        0x03u, 0x01u, 0x0Fu, 0x00u, 0x0Eu,
+        0x5Fu, 0x4Fu, 0x50u, 0x82u, 0x54u, 0x80u, 0xBFu, 0x1Fu,
+        0x00u, 0x41u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
+        0x9Cu, 0x0Eu, 0x8Fu, 0x28u, 0x40u, 0x96u, 0xB9u, 0xA3u,
+        0xFFu,
+        0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x40u, 0x05u, 0x0Fu,
+        0xFFu,
+        0x00u, 0x01u, 0x02u, 0x03u, 0x04u, 0x05u, 0x06u, 0x07u,
+        0x08u, 0x09u, 0x0Au, 0x0Bu, 0x0Cu, 0x0Du, 0x0Eu, 0x0Fu,
+        0x41u, 0x00u, 0x0Fu, 0x00u, 0x00u,
+    };
+
+    vga_write_registers(mode_13h_registers);
+    vga_write_rgb332_palette();
+    for (unsigned int i = 0; i < VGA_GRAPHICS_WIDTH * VGA_GRAPHICS_HEIGHT; ++i) {
+        VGA_GRAPHICS_MEMORY[i] = 0u;
+    }
+
+    live_surface_mode = LIVE_SURFACE_VGA_GRAPHICS;
+    serial_write("DISPLAY_LIVE_SURFACE=VGA_GRAPHICS\n");
+    serial_write("DISPLAY_LIVE_SURFACE_WIDTH=0x00000140\n");
+    serial_write("DISPLAY_LIVE_SURFACE_HEIGHT=0x000000C8\n");
+    serial_write("DISPLAY_LIVE_SURFACE_OK\n");
+}
+
 void display_init(void) {
     for (unsigned int i = 0; i < VGA_WIDTH * VGA_HEIGHT; ++i) {
         VGA_MEMORY[i] = vga_entry(' ', VGA_COLOR_LIGHT_GREY_ON_BLUE);
@@ -90,17 +141,13 @@ void display_configure_from_multiboot(unsigned int multiboot_info_addr) {
 
     if (info == 0 || (info->flags & MULTIBOOT_INFO_HAS_FRAMEBUFFER) == 0u) {
         serial_write("DISPLAY_FRAMEBUFFER_MISSING\n");
-        live_surface_mode = LIVE_SURFACE_VGA_TEXT;
-        serial_write("DISPLAY_LIVE_SURFACE=VGA_TEXT\n");
-        serial_write("DISPLAY_LIVE_SURFACE_OK\n");
+        display_configure_vga_graphics_surface();
         return;
     }
 
     if ((info->framebuffer_addr >> 32u) != 0u) {
         serial_write("DISPLAY_FRAMEBUFFER_ADDR_HIGH_UNSUPPORTED\n");
-        live_surface_mode = LIVE_SURFACE_VGA_TEXT;
-        serial_write("DISPLAY_LIVE_SURFACE=VGA_TEXT\n");
-        serial_write("DISPLAY_LIVE_SURFACE_OK\n");
+        display_configure_vga_graphics_surface();
         return;
     }
 
@@ -126,9 +173,7 @@ void display_configure_from_multiboot(unsigned int multiboot_info_addr) {
         serial_write("DISPLAY_FRAMEBUFFER_BPP=");
         serial_write_hex32(live_fb.bpp);
         serial_write("\n");
-        live_surface_mode = LIVE_SURFACE_VGA_TEXT;
-        serial_write("DISPLAY_LIVE_SURFACE=VGA_TEXT\n");
-        serial_write("DISPLAY_LIVE_SURFACE_OK\n");
+        display_configure_vga_graphics_surface();
         return;
     }
 
@@ -221,6 +266,32 @@ static unsigned char vga_color_from_argb(uint32_t pixel) {
     return color;
 }
 
+static unsigned char vga_graphics_index_from_argb(uint32_t pixel) {
+    unsigned int red = (pixel >> 16u) & 0xFFu;
+    unsigned int green = (pixel >> 8u) & 0xFFu;
+    unsigned int blue = pixel & 0xFFu;
+    return (unsigned char)((red & 0xE0u) | ((green & 0xE0u) >> 3u) | (blue >> 6u));
+}
+
+static int display_blit_vga_graphics_frame(const unsigned int *pixels, unsigned int width, unsigned int height) {
+    unsigned int checksum = 2166136261u;
+
+    for (unsigned int y = 0; y < VGA_GRAPHICS_HEIGHT; ++y) {
+        unsigned int src_y = (y * height) / VGA_GRAPHICS_HEIGHT;
+        for (unsigned int x = 0; x < VGA_GRAPHICS_WIDTH; ++x) {
+            unsigned int src_x = (x * width) / VGA_GRAPHICS_WIDTH;
+            uint32_t pixel = pixels[((uintptr_t)src_y * width) + src_x];
+            VGA_GRAPHICS_MEMORY[(y * VGA_GRAPHICS_WIDTH) + x] = vga_graphics_index_from_argb(pixel);
+            checksum ^= pixel;
+            checksum *= 16777619u;
+        }
+    }
+
+    ++live_frame_count;
+    live_last_checksum = checksum;
+    return 1;
+}
+
 static int display_blit_vga_text_frame(const unsigned int *pixels, unsigned int width, unsigned int height) {
     unsigned int checksum = 2166136261u;
 
@@ -276,6 +347,10 @@ int display_blit_argb32_frame(const unsigned int *pixels, unsigned int width, un
 
     if (live_fb.available) {
         return display_blit_framebuffer_frame(pixels, width, height);
+    }
+
+    if (live_surface_mode == LIVE_SURFACE_VGA_GRAPHICS) {
+        return display_blit_vga_graphics_frame(pixels, width, height);
     }
 
     if (live_surface_mode == LIVE_SURFACE_VGA_TEXT) {

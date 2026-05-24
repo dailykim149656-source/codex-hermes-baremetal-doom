@@ -4,7 +4,7 @@ Owner: `display_agent`
 
 ## Scope
 
-VGA text mode or framebuffer output plus Doom frame bridge.
+VGA text, VGA graphics, or framebuffer output plus Doom frame bridge.
 
 ## Allowed primary files
 
@@ -24,7 +24,7 @@ This contract owner may modify its own implementation files and this contract. C
 - Framebuffer checksum or equivalent signal is recorded
 - The live-display gate records `DISPLAY_LIVE_SURFACE_OK`
 - If Multiboot framebuffer metadata is available, Doom frames are copied through the RGB framebuffer path
-- If QEMU `-kernel` does not provide framebuffer metadata, Doom frames are copied to the VGA text color-cell live surface instead of using a serial-derived preview
+- If QEMU `-kernel` does not provide framebuffer metadata, Doom frames are copied to a VGA 320x200x256 graphics surface instead of using a serial-derived preview
 - `artifacts/screenshots/live-display.ppm`, `.png`, and `.html` are generated from QEMU `screendump`
 
 ## Required handoff note

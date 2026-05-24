@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "audit_id": "google-demo-parity-audit",
+  "score": 91,
+  "max_score": 100,
+  "percent": 91.0,
+  "parity_achieved": false,
+  "checks": {
+    "all_pass": false,
+    "playable": true,
+    "live_display": true,
+    "public_demo": true,
+    "swarm_evidence": true,
+    "memory_map": true,
+    "memory_heap": true,
+    "paging": true,
+    "physical_allocator": true,
+    "persistent_save": true,
+    "file_layer": true,
+    "irq": true,
+    "irq_doom": true,
+    "demo_png": true,
+    "live_display_png": true,
+    "public_report": true,
+    "agent_metrics": true,
+    "video_capture": true,
+    "demo_gif": true,
+    "video_report": true,
+    "real_agent_swarm_run": true,
+    "real_agent_swarm_metrics": true
+  },
+  "dimensions": [
+    {
+      "name": "reproducible_qemu_doom_demo",
+      "score": 25,
+      "max": 25,
+      "evidence": [
+        "playable",
+        "live-display",
+        "demo/live-display artifacts"
+      ]
+    },
+    {
+      "name": "os_depth",
+      "score": 30,
+      "max": 30,
+      "evidence": [
+        "memory-map",
+        "memory-heap",
+        "paging",
+        "physical-allocator",
+        "persistent-save",
+        "file-layer",
+        "irq",
+        "irq-doom"
+      ],
+      "missing": []
+    },
+    {
+      "name": "agentic_orchestration_evidence",
+      "score": 18,
+      "max": 20,
+      "evidence": [
+        "swarm-evidence",
+        "agent metrics artifact",
+        "real Codex-native subagent run"
+      ],
+      "missing": [
+        "Google-scale 93-agent count",
+        "exported token/cost metrics"
+      ]
+    },
+    {
+      "name": "public_reproducibility",
+      "score": 12,
+      "max": 15,
+      "evidence": [
+        "public-demo",
+        "public report",
+        "all"
+      ]
+    },
+    {
+      "name": "stage_polish",
+      "score": 6,
+      "max": 10,
+      "evidence": [
+        "one-command report",
+        "QEMU/VNC animated GIF capture"
+      ],
+      "missing": [
+        "human-playable polished window flow",
+        "real hardware or richer graphics path"
+      ]
+    }
+  ],
+  "next_gates": [
+    "all"
+  ],
+  "claim_boundary": "Do not claim Google-demo parity until parity_achieved is true and supporting gates are green."
+}

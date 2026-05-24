@@ -80,6 +80,7 @@ with log_file.open("w") as log:
 
     for source in sources:
         obj = build_dir / f"{source.stem}.o"
+        obj.parent.mkdir(parents=True, exist_ok=True)
         cmd = common + ["-c", str(source), "-o", str(obj)]
         log.write("COMPILE " + shlex.join(cmd) + "\n")
         proc = subprocess.run(cmd, stdout=log, stderr=log)

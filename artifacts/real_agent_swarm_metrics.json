@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "mode": "codex-native-subagents",
+  "run_id": "2026-05-24-m15-real-agent-swarm-run",
+  "parallel_agent_count": 3,
+  "fabricated_claims_allowed": false,
+  "cost_metrics": "unavailable_from_current_subagent_api",
+  "token_metrics": "unavailable_from_current_subagent_api",
+  "agents": [
+    {
+      "agent_id": "019e5829-f7ef-77b1-984f-7d5025645462",
+      "nickname": "Huygens",
+      "role": "verifier",
+      "status": "completed",
+      "trace_completion": "2026-05-24T04:09:12.858Z",
+      "task": "Audit M15d persistent-save gate",
+      "summary": "PASS: persistent-save uses two QEMU boots against the same raw IDE disk image, reads generation 1 on pass 2, writes generation 2, and validates the sector from host-side Python."
+    },
+    {
+      "agent_id": "019e582a-3050-7be2-aa23-65e27e33158b",
+      "nickname": "Dalton",
+      "role": "verifier",
+      "status": "completed",
+      "trace_completion": "2026-05-24T04:08:41.559Z",
+      "task": "Audit M15e video-capture-demo gate",
+      "summary": "PASS: video-capture-demo produces a valid GIF89a animated artifact from QEMU-derived demo/live-display PPM sources and records frame count plus claim boundary."
+    },
+    {
+      "agent_id": "019e582a-5e4f-7c22-8a01-d8bd70d21e9b",
+      "nickname": "Noether",
+      "role": "critic",
+      "status": "completed",
+      "trace_completion": "2026-05-24T04:09:31.992Z",
+      "task": "Audit Google-demo parity claim boundary after M15d/M15e",
+      "summary": "Before integrating this gate, parity could not honestly be claimed because real-agent evidence was missing; the critic required actual worker IDs, durable run evidence, and anti-fabrication boundaries."
+    }
+  ]
+}

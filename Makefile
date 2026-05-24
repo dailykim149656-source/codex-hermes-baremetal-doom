@@ -1,4 +1,4 @@
-.PHONY: sanity build build-freedoom clean run boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input interactive-input playable live-display hardening assert-panic visible-demo interactive-demo help
+.PHONY: sanity build build-freedoom clean run boot display input timer runtime memory-map memory-heap paging physical-allocator persistent-save file-layer swarm-evidence public-demo video-capture-demo real-agent-swarm-run google-parity-audit doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input interactive-input irq irq-doom playable live-display hardening assert-panic visible-demo interactive-demo help
 
 BUILD_DIR := build
 KERNEL_DIR := kernel
@@ -14,7 +14,7 @@ KERNEL_OBJS := $(BUILD_DIR)/kernel.o $(KERNEL_BASE_OBJS)
 KERNEL_FREEDOOM_OBJS := $(BUILD_DIR)/kernel_freedoom.o $(KERNEL_BASE_OBJS) $(BUILD_DIR)/freedoom_wad.o $(BUILD_DIR)/freedoom_wad_probe.o $(BUILD_DIR)/freedoom2_wad.o
 
 help:
-	@echo "Targets: sanity build build-freedoom boot display input timer runtime doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input interactive-input playable live-display hardening assert-panic visible-demo interactive-demo run clean"
+	@echo "Targets: sanity build build-freedoom boot display input timer runtime memory-map memory-heap paging physical-allocator persistent-save file-layer swarm-evidence public-demo video-capture-demo real-agent-swarm-run google-parity-audit doom-init doom-frame doom-os-bridge freedoom-host freedoom-qemu doom-kernel-compile doom-kernel-link doom-kernel-demo doom-kernel-input interactive-input irq irq-doom playable live-display hardening assert-panic visible-demo interactive-demo run clean"
 	@echo "Milestone 1: build a minimal QEMU-bootable serial kernel."
 	@echo "Milestone 2: verify deterministic VGA text-mode display smoke."
 	@echo "Milestone 3: verify PS/2 keyboard scancode input smoke."
@@ -32,6 +32,19 @@ help:
 	@echo "Milestone 8 final: verify sustained QEMU Doom/Freedoom demo and artifacts."
 	@echo "Milestone 9: verify Doom/Freedoom frames blit to a QEMU-visible live display surface."
 	@echo "Milestone 10: verify multi-key press/release input for interactive Doom control."
+	@echo "Milestone 11: verify IDT/PIC groundwork plus PIT and keyboard IRQ smoke."
+	@echo "Milestone 11b: verify IRQ-backed Doom input/timer smoke in a dedicated gate."
+	@echo "Milestone 12a: verify Multiboot memory-map inspection in a dedicated gate."
+	@echo "Milestone 12b: verify memory-map-backed heap initialization in a dedicated gate."
+	@echo "Milestone 12d/M15b: verify identity-mapped paging in a dedicated sidecar gate."
+	@echo "Milestone 15c: verify memory-map-backed physical page allocator smoke."
+	@echo "Milestone 15d: verify a QEMU raw-disk persistent save across two boots."
+	@echo "Milestone 12c: verify embedded config and volatile save-file test double in a dedicated gate."
+	@echo "Milestone 13: verify actual agent-run evidence without fabricated swarm claims."
+	@echo "Milestone 14: verify one-command public demo package and conservative claims."
+	@echo "Milestone 15e: verify animated GIF capture from QEMU-derived demo artifacts."
+	@echo "Milestone 15f: verify real Codex-native multi-agent run evidence."
+	@echo "Milestone 15a: audit Google-demo parity criteria and score current readiness."
 	@echo "Hardening: verify WAD bounds and libc compatibility shim error handling."
 	@echo "Assert/panic: verify freestanding assert diagnostics and NDEBUG behavior."
 
@@ -136,6 +149,27 @@ timer: build
 runtime: build
 	@./evaluate.sh runtime
 
+memory-map:
+	@./evaluate.sh memory-map
+
+memory-heap:
+	@./evaluate.sh memory-heap
+
+paging:
+	@./evaluate.sh paging
+
+physical-allocator:
+	@./evaluate.sh physical-allocator
+
+persistent-save:
+	@./evaluate.sh persistent-save
+
+file-layer:
+	@./evaluate.sh file-layer
+
+swarm-evidence:
+	@./evaluate.sh swarm-evidence
+
 doom-init:
 	@./evaluate.sh doom-init
 
@@ -166,11 +200,29 @@ doom-kernel-input:
 interactive-input:
 	@./evaluate.sh interactive-input
 
+irq:
+	@./evaluate.sh irq
+
+irq-doom:
+	@./evaluate.sh irq-doom
+
 playable:
 	@./evaluate.sh playable
 
 live-display:
 	@./evaluate.sh live-display
+
+public-demo:
+	@./evaluate.sh public-demo
+
+video-capture-demo:
+	@./evaluate.sh video-capture-demo
+
+real-agent-swarm-run:
+	@./evaluate.sh real-agent-swarm-run
+
+google-parity-audit:
+	@./evaluate.sh google-parity-audit
 
 hardening:
 	@./evaluate.sh hardening

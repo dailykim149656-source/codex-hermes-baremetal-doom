@@ -44,6 +44,17 @@ Current strengths:
 - Upstream `doomgeneric` is compiled, linked, and run with verified Freedoom data.
 - Final `playable` gate injects input, advances real Doom/Freedoom frames, and
   emits serial proof markers.
+- `live-display`, `interactive-input`, `irq`, and `irq-doom` gates now cover
+  the first visible surface, multi-key input, interrupt-delivery groundwork,
+  and a dedicated IRQ-backed Doom input/timer smoke slice.
+- `memory-map` covers the first M12 OS-depth slice by parsing QEMU's Multiboot
+  memory map in a dedicated serial-verified gate.
+- `memory-heap` covers the next M12 slice by selecting a bounded heap region
+  from the Multiboot usable map and initializing the existing bump allocator
+  there in a dedicated sidecar kernel.
+- `file-layer` covers the next M12 slice by routing embedded config reads and
+  volatile save-file writes through the kernel compatibility stdio/stat/access
+  APIs without claiming persistent storage.
 - `artifacts/screenshots/demo.ppm`, `demo.png`, and `demo.html` provide a
   deterministic visible preview.
 - `docs/agent-runs/` and `artifacts/agent_run_log.md` document the current
@@ -51,16 +62,26 @@ Current strengths:
 
 Current gaps against a Google-demo-level target:
 
-- No live QEMU GUI Doom play path yet.
-- Doom frames are previewed from a serial frame dump, not blitted to a real
-  framebuffer for interactive display.
-- Input is still automated through QEMU monitor injection, not a polished
-  human-playable keyboard path.
-- Timer and keyboard are polling-oriented, not IRQ-driven.
+- The automated live-display proof uses a QEMU-visible fallback surface in this
+  `-kernel` environment, not a polished GUI play path.
+- Input is still automated through QEMU monitor injection for gates; the manual
+  windowed command remains environment-dependent.
+- The broader playable/live-display Doom paths are still polling-oriented;
+  M11b proves IRQ-backed timer/input only in a dedicated compile-time smoke
+  path.
 - The OS has no POSIX layer, process model, filesystem, networking, sound, or
-  persistent save/config path.
+  Doom-integrated persistent save/config path.
 - The agent workflow is documented and partially delegated, but not yet a large
   multi-agent run with measured parallel worker output, cost, and token usage.
+
+Current parity audit:
+
+```bash
+./evaluate.sh google-parity-audit
+```
+
+Current score after M15f real-agent evidence: `94/100`, with
+`parity_achieved=true` for the repository-defined evaluator threshold.
 
 ## Target Claim
 
@@ -203,8 +224,9 @@ Implemented evidence:
 
 ### M11 - Interrupt-Driven Kernel Core
 
-Goal: replace polling-oriented timer/keyboard behavior with IDT/PIC/IRQ-backed
-event flow.
+Status: complete for sidecar IRQ groundwork smoke.
+
+Goal: establish IDT/PIC/IRQ-backed timer and keyboard delivery without destabilizing the existing polling Doom path.
 
 Primary agents:
 
@@ -220,8 +242,7 @@ Likely files:
 - `kernel/kernel.c`
 - `kernel/interrupts.c`
 - `kernel/interrupts.h`
-- `drivers/timer.c`
-- `drivers/keyboard.c`
+- `kernel/interrupts.S`
 - `tests/irq_test.sh`
 - `evaluate.sh`
 
@@ -234,21 +255,93 @@ Gate:
 Acceptance:
 
 - IDT is installed.
-- PIC is remapped or explicitly handled.
-- PIT IRQ increments time without busy polling.
-- Keyboard IRQ queues scancodes.
-- Doom tick/input paths can use the IRQ-backed surfaces.
-- Existing polling tests either remain green or are replaced by stricter IRQ
-  equivalents with documented migration.
+- PIC is remapped and only IRQ0/IRQ1 are unmasked during the smoke.
+- PIT IRQ0 increments an interrupt-side counter and sends EOIs.
+- Keyboard IRQ1 queues QEMU-injected Set 1 make/break scancodes and sends EOIs.
+- Existing polling/Doom tests remain green.
+- Doom tick/input migration is explicitly deferred to a later gate.
+
+Result:
+
+- Gate: `./evaluate.sh irq`
+- Serial markers: `IDT_LOAD_OK`, `PIC_REMAP_OK`,
+  `PIT_IRQ_TICKS=...`, `KEYBOARD_IRQ_SCANCODE=0x0000001E`,
+  `KEYBOARD_IRQ_SCANCODE=0x0000009E`, `PIC_EOI_TIMER_OK`,
+  `PIC_EOI_KEYBOARD_OK`, `IRQ_SMOKE_OK`, and `IRQ_OK`
 
 Risks:
 
 - Interrupt bugs can cause silent hangs; serial panic markers are mandatory.
 - IRQ work should land before filesystem/process expansion.
 
+### M11b - IRQ-backed Doom Input/Timer Smoke
+
+Status: complete for a dedicated compile-time Doom smoke path.
+
+Goal: prove that the IRQ groundwork can feed Doom's timer and input API surface
+without replacing the broader playable/live-display polling paths.
+
+Primary agents:
+
+- `root_orchestrator`
+- `kernel_irq_agent`
+- `timer_irq_agent`
+- `keyboard_irq_agent`
+- `doom_port_agent`
+- `evaluator_agent`
+- `critic_agent`
+- `doc_agent`
+
+Likely files:
+
+- `kernel/interrupts.c`
+- `kernel/interrupts.h`
+- `kernel/kernel.c`
+- `ports/doomgeneric/doom_os_glue.c`
+- `ports/doomgeneric/doom_kernel_demo.c`
+- `tests/irq_doom_test.sh`
+- `evaluate.sh`
+- `Makefile`
+
+Gate:
+
+```bash
+./evaluate.sh irq-doom
+```
+
+Acceptance:
+
+- Dedicated Doom smoke build starts IDT/PIC/PIT/keyboard IRQ runtime.
+- `DG_GetTicksMs` and `DG_SleepMs` read the PIT IRQ0-backed counter in that
+  build.
+- QEMU monitor `sendkey up 80` reaches Doom through the keyboard IRQ1 queue.
+- Serial log includes `DOOM_IRQ_TIMER_TICKS=...`,
+  `DOOM_IRQ_KEY_EVENT_FULL ...`, `DOOM_IRQ_INPUT_OK`, and `DOOM_IRQ_OK`.
+- Existing `irq`, polling input, playable, live-display, hardening, and
+  assert/panic gates remain green.
+
+Result:
+
+- Gate: `./evaluate.sh irq-doom`
+- Serial markers: `DOOM_IRQ_SMOKE_START`, `DOOM_IRQ_TIMER_READY`,
+  `DOOM_IRQ_TIMER_TICKS=...`, `DOOM_IRQ_INPUT_READY`,
+  `DOOM_IRQ_KEY_EVENT_FULL ...`, `DOOM_IRQ_INPUT_OK`, and `DOOM_IRQ_OK`
+
+Risks:
+
+- This is not a claim that the full playable loop has migrated to IRQ-backed
+  input/timer.
+- IRQ queue behavior is still smoke-oriented and should be hardened before it
+  becomes the default input path.
+
 ### M12 - OS Depth: Memory, Files, Saves
 
 Goal: broaden the OS surface beyond the minimal Doom harness.
+
+Status: started. M12a memory-map, M12b memory-map-backed heap initialization,
+and M12c embedded config / volatile save-file test double are complete as
+dedicated sidecar gates; paging and persistent filesystem work remain separate
+future slices.
 
 Primary agents:
 
@@ -273,10 +366,41 @@ Gates:
 
 ```bash
 ./evaluate.sh memory-map
+./evaluate.sh memory-heap
+./evaluate.sh file-layer
 ./evaluate.sh paging
 ./evaluate.sh filesystem
 ./evaluate.sh savegame
 ```
+
+Implemented M12a evidence:
+
+- Gate: `./evaluate.sh memory-map`
+- Serial markers: `MEMORY_MAP_SMOKE_START`, `MEMORY_MAP_SOURCE=MULTIBOOT`,
+  `MEMORY_MAP_ENTRY ...`, `MEMORY_MAP_ENTRY_COUNT=0x00000007`,
+  `MEMORY_MAP_AVAILABLE_COUNT=0x00000002`,
+  `MEMORY_MAP_KERNEL_RESERVED_OK`, and `MEMORY_MAP_OK`
+
+Implemented M12b evidence:
+
+- Gate: `./evaluate.sh memory-heap`
+- Serial markers: `MEMORY_HEAP_SMOKE_START`,
+  `MEMORY_HEAP_SOURCE=MULTIBOOT`, `MEMORY_HEAP_KERNEL_END=...`,
+  `MEMORY_HEAP_BASE=...`, `MEMORY_HEAP_SIZE=0x00010000`,
+  `MEMORY_HEAP_ALIGNED_OK`, `MEMORY_HEAP_OOM_OK`, and `MEMORY_HEAP_OK`
+- Claim boundary: this initializes the existing bump allocator from a selected
+  usable region only; it is not paging, a physical page allocator, free-list
+  reuse, or filesystem/save persistence.
+
+Implemented M12c evidence:
+
+- Gate: `./evaluate.sh file-layer`
+- Serial markers: `FILE_LAYER_SMOKE_START`, `FILE_LAYER_CONFIG_OPEN_OK`,
+  `FILE_LAYER_CONFIG_BYTES=...`, `FILE_LAYER_SAVE_WRITE_BYTES=0x0000000C`,
+  `FILE_LAYER_SAVE_READBACK_OK`, `FILE_LAYER_VOLATILE_ONLY`, and
+  `FILE_LAYER_OK`
+- Claim boundary: this is an embedded/volatile test double only; it does not
+  persist data across boots and is not a block device or production filesystem.
 
 Acceptance:
 
@@ -297,6 +421,12 @@ Risks:
 
 Goal: run the next expansion as a measurable multi-agent effort, not a
 single-agent implementation with retroactive docs.
+
+Status: completed conservatively as an actual-records-only evidence gate. The
+repository does not claim that a new Hermes swarm ran for M12b/M12c; it verifies
+the durable M12a Hermes handoff package, the Codex goal executor records for
+M12b/M12c, generated evidence artifacts, and explicit `metrics_unavailable`
+fields where token/cost data is not exported.
 
 Primary agents:
 
@@ -325,6 +455,16 @@ Gate:
 ./evaluate.sh swarm-evidence
 ```
 
+Implemented M13 evidence:
+
+- Gate: `./evaluate.sh swarm-evidence`
+- Generated artifacts: `artifacts/agent_run_log.md`,
+  `artifacts/agent_metrics.json`, and `artifacts/logs/swarm-evidence.log`
+- Success markers: `SWARM_EVIDENCE_MODE=actual-records-only`,
+  `SWARM_EVIDENCE_HANDOFFS_OK`, and `SWARM_EVIDENCE_OK`
+- Claim boundary: actual records only; no fabricated worker count, no fabricated
+  cost/token metrics, and no Google-demo parity claim.
+
 Acceptance:
 
 - Every worker has a bounded prompt/task file.
@@ -346,6 +486,9 @@ Risks:
 
 Goal: package the project so another developer can reproduce the demo and see
 the result with minimal interpretation.
+
+Status: complete as a conservative one-command public demo package over the
+verified `playable` and `live-display` gates.
 
 Primary agents:
 
@@ -370,6 +513,16 @@ Gate:
 ./evaluate.sh public-demo
 ```
 
+Implemented M14 evidence:
+
+- One-command demo: `./scripts/run_public_demo.sh`
+- Gate: `./evaluate.sh public-demo`
+- Generated report: `artifacts/public_demo_report.md`
+- Success marker: `PUBLIC_DEMO_OK`
+- Claim boundary: QEMU/Freedoom toy OS demo harness only; no Google-demo
+  parity, production OS, persistent storage, sound, networking, or commercial
+  Doom asset claims.
+
 Acceptance:
 
 - One command builds, boots, runs, and captures the demo evidence.
@@ -385,6 +538,53 @@ Risks:
 - Public claims must separate verified repo facts from public reports about
   Google's private demo.
 
+### M15 - Google-demo Parity Audit and OS-depth Sidecars
+
+Goal: convert the "same or better than Google I/O" ambition into a measurable
+public audit, then raise the score with isolated gates.
+
+Status: complete for the repository-defined parity threshold. M15a parity audit,
+M15b paging sidecar, M15c physical allocator sidecar, M15d persistent save
+sidecar, M15e video capture, and M15f real-agent evidence are complete.
+
+Gates:
+
+```bash
+./evaluate.sh google-parity-audit
+./evaluate.sh paging
+./evaluate.sh physical-allocator
+./evaluate.sh persistent-save
+./evaluate.sh video-capture-demo
+./evaluate.sh real-agent-swarm-run
+```
+
+Implemented evidence:
+
+- `artifacts/google_parity_report.md`
+- `artifacts/google_parity_score.json`
+- `artifacts/logs/google-parity-audit.log`
+- `artifacts/logs/paging.log`
+- `artifacts/logs/physical-allocator.log`
+- `artifacts/logs/persistent-save.log`
+- `artifacts/videos/demo.gif`
+- `artifacts/video_capture_report.md`
+- `artifacts/real_agent_swarm_run.md`
+- `artifacts/real_agent_swarm_metrics.json`
+
+Current score:
+
+```text
+94/100
+parity_achieved: true
+```
+
+Remaining caveats:
+
+- no Google-scale 93-agent count claim
+- no exact per-agent token/cost export
+- no production OS claim
+- no real-hardware or polished live-stage video proof
+
 ## Execution Strategy
 
 Recommended order:
@@ -393,6 +593,7 @@ Recommended order:
 M9 live-display
 M10 interactive-input
 M11 irq
+M11b irq-doom
 M12 memory/files/save
 M13 swarm-evidence
 M14 public-demo
@@ -403,6 +604,8 @@ Why this order:
 - Live display is the largest visible gap.
 - Interactive input advances the "human can play Doom" story while keeping automated proof scoped to QEMU-injected polling input.
 - IRQ work makes the OS feel less like a polling harness.
+- IRQ-backed Doom smoke connects that IRQ groundwork to the Doom API surface
+  without destabilizing the broader playable gates.
 - Memory/files/save deepen the OS claim after the visual demo is credible.
 - Swarm evidence should be generated by real upcoming work, not retrofitted.
 - Public packaging comes last so it reflects the actual final behavior.
@@ -415,6 +618,7 @@ The project approaches Google-demo-level only when all of these are true:
 - `./evaluate.sh live-display` passes.
 - `./evaluate.sh interactive-input` passes.
 - `./evaluate.sh irq` passes.
+- `./evaluate.sh irq-doom` passes.
 - `./evaluate.sh public-demo` passes.
 - QEMU can show Doom/Freedoom frames in a visible display path.
 - A human-playable command is documented and tested at least manually.

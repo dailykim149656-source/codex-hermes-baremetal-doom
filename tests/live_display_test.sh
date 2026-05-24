@@ -16,8 +16,10 @@ KERNEL_ELF="$BUILD_DIR/kernel_doom_live_display.elf"
 LIVE_PPM="$SCREENSHOT_DIR/live-display.ppm"
 LIVE_PNG="$SCREENSHOT_DIR/live-display.png"
 LIVE_HTML="$SCREENSHOT_DIR/live-display.html"
-mkdir -p "$LOG_DIR" "$SCREENSHOT_DIR"
+LIVE_FRAME_DIR="$ROOT_DIR/artifacts/videos/live-display-frames"
+mkdir -p "$LOG_DIR" "$SCREENSHOT_DIR" "$LIVE_FRAME_DIR"
 rm -f "$BUILD_LOG" "$LOG_FILE" "$QEMU_LOG" "$MONITOR_SOCK" "$LIVE_PPM" "$LIVE_PNG" "$LIVE_HTML"
+rm -f "$LIVE_FRAME_DIR"/*.ppm
 
 cd "$ROOT_DIR"
 make clean > "$BUILD_LOG" 2>&1
@@ -58,6 +60,7 @@ gcc "${CFLAGS[@]}" -DFREEDOOM_WAD_SMOKE -DDOOM_KERNEL_DEMO_SMOKE -c kernel/kerne
 gcc "${CFLAGS[@]}" -DDOOM_PORT_KERNEL -DDOOM_PORT_KERNEL_FRAME_LOG -DDOOM_PORT_KERNEL_LIVE_DISPLAY -c ports/doomgeneric/doom_os_glue.c -o "$SUPPORT_DIR/doom_os_glue_live_display.o" >> "$BUILD_LOG" 2>&1
 gcc "${CFLAGS[@]}" -DDOOM_KERNEL_LIVE_DISPLAY_SMOKE -c ports/doomgeneric/doom_kernel_demo.c -o "$SUPPORT_DIR/doom_kernel_demo_live_display.o" >> "$BUILD_LOG" 2>&1
 gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/libc.c -o "$SUPPORT_DIR/libc.o" >> "$BUILD_LOG" 2>&1
+gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/embedded_file.c -o "$SUPPORT_DIR/embedded_file.o" >> "$BUILD_LOG" 2>&1
 gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/w_file_embedded.c -o "$SUPPORT_DIR/w_file_embedded.o" >> "$BUILD_LOG" 2>&1
 
 mapfile -t ENGINE_OBJS < <(find "$ENGINE_DIR" -maxdepth 1 -name '*.o' | sort)
@@ -80,6 +83,7 @@ ld -m elf_i386 -T linker.ld -nostdlib -z noexecstack \
   "$BUILD_DIR/freedoom2_wad.o" \
   "$SUPPORT_DIR/doom_kernel_demo_live_display.o" \
   "$SUPPORT_DIR/libc.o" \
+  "$SUPPORT_DIR/embedded_file.o" \
   "$SUPPORT_DIR/w_file_embedded.o" \
   "${ENGINE_OBJS[@]}" \
   "$LIBGCC" \
@@ -123,6 +127,82 @@ if ! grep -q "DOOM_KERNEL_LIVE_DISPLAY_READY" "$LOG_FILE" 2>/dev/null; then
   echo "LIVE_DISPLAY_FAIL: demo did not reach live-display-ready state." >&2
   exit 1
 fi
+
+python3 - "$MONITOR_SOCK" "$LIVE_FRAME_DIR" <<'PY'
+import socket
+import sys
+import time
+from pathlib import Path
+
+path = sys.argv[1]
+frame_dir = Path(sys.argv[2])
+frame_dir.mkdir(parents=True, exist_ok=True)
+
+def read_token(data, offset):
+    length = len(data)
+    while offset < length:
+        value = data[offset]
+        if value == ord("#"):
+            while offset < length and data[offset] not in (10, 13):
+                offset += 1
+        elif chr(value).isspace():
+            offset += 1
+        else:
+            break
+    start = offset
+    while offset < length and not chr(data[offset]).isspace():
+        offset += 1
+    return data[start:offset], offset
+
+def ppm_complete(ppm):
+    if not ppm.exists() or ppm.stat().st_size == 0:
+        return False
+    data = ppm.read_bytes()
+    try:
+        magic, offset = read_token(data, 0)
+        width_token, offset = read_token(data, offset)
+        height_token, offset = read_token(data, offset)
+        maxval_token, offset = read_token(data, offset)
+        if magic != b"P6" or int(maxval_token) != 255:
+            return False
+        if offset < len(data) and chr(data[offset]).isspace():
+            offset += 1
+        return len(data) >= offset + (int(width_token) * int(height_token) * 3)
+    except (ValueError, IndexError):
+        return False
+
+sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+for _ in range(50):
+    try:
+        sock.connect(path)
+        break
+    except OSError:
+        time.sleep(0.05)
+else:
+    raise SystemExit("could not connect to QEMU monitor")
+
+sock.settimeout(2.0)
+try:
+    try:
+        sock.recv(4096)
+    except TimeoutError:
+        pass
+    keys = [b"up", b"left", b"spc", b"right", b"up", b"spc"]
+    for index, key in enumerate(keys):
+        sock.sendall(b"sendkey " + key + b"\n")
+        time.sleep(0.08)
+        frame = frame_dir / f"live-display-{index:03d}.ppm"
+        sock.sendall(f"screendump {frame.as_posix()}\n".encode("utf-8"))
+        for _ in range(200):
+            if ppm_complete(frame):
+                break
+            time.sleep(0.05)
+        else:
+            raise SystemExit(f"timed out waiting for complete QEMU screendump: {frame}")
+        time.sleep(0.12)
+finally:
+    sock.close()
+PY
 
 for _ in $(seq 1 300); do
   if grep -q "DOOM_KERNEL_LIVE_DISPLAY_OK" "$LOG_FILE" 2>/dev/null; then

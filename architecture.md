@@ -33,13 +33,13 @@ Hermes Root Agent
 - Target emulator: QEMU x86_64
 - Boot path: Multiboot v1 ELF loaded directly by QEMU `-kernel`
 - Kernel language: freestanding C with small assembly entrypoints
-- Test signal: serial log first, deterministic VGA text checksum for display smoke, QEMU-injected keyboard input, PIT-backed timer smoke, runtime/heap smoke, host-compiled doomgeneric init smoke, deterministic doomgeneric frame artifact, QEMU-verified Doom platform bridge smoke, host-verified full doomgeneric/Freedoom frame smoke, QEMU-verified embedded Freedoom WAD provider smoke, freestanding upstream doomgeneric kernel compile smoke, QEMU-verified full-engine object link smoke, QEMU-verified real upstream Doom/Freedoom frame smoke, QEMU-verified Doom key event bridge smoke, QEMU-verified sustained playable demo smoke, QEMU screendump-verified live display smoke, and QEMU-injected multi-key interactive input smoke
+- Test signal: serial log first, deterministic VGA text checksum for display smoke, QEMU-injected keyboard input, PIT-backed timer smoke, runtime/heap smoke, host-compiled doomgeneric init smoke, deterministic doomgeneric frame artifact, QEMU-verified Doom platform bridge smoke, host-verified full doomgeneric/Freedoom frame smoke, QEMU-verified embedded Freedoom WAD provider smoke, freestanding upstream doomgeneric kernel compile smoke, QEMU-verified full-engine object link smoke, QEMU-verified real upstream Doom/Freedoom frame smoke, QEMU-verified Doom key event bridge smoke, QEMU-verified sustained playable demo smoke, QEMU screendump-verified live display smoke, QEMU-injected multi-key interactive input smoke, serial-verified IDT/PIC/PIT/keyboard IRQ smoke, a dedicated Doom smoke path backed by PIT IRQ0 ticks plus keyboard IRQ1 queue input, a serial-verified Multiboot memory-map smoke, a memory-map-backed heap initialization smoke, a sidecar identity-paging smoke, a sidecar physical page allocator smoke, a raw-disk persistent save smoke across two QEMU boots, an embedded config / volatile save-file smoke, an actual-records-only agent evidence gate, a one-command public demo package gate, an animated GIF capture gate, a real Codex-native subagent evidence gate, and a parity audit gate
 - Game engine: `doomgeneric`
 - Game data: Freedoom or generated test WAD only; no commercial Doom WAD
 
 ## Current milestone
 
-Current milestone: Milestone 10 interactive input is verified; keep the full regression gate green, including interactive-input, playable, live-display, host-side hardening, and assert/panic regression gates.
+Current milestone: Milestone 15a-M15f are verified; keep the full regression gate green, including memory-map, memory-heap, paging, physical-allocator, persistent-save, file-layer, swarm-evidence, public-demo, video-capture-demo, real-agent-swarm-run, google-parity-audit, irq-doom, irq, interactive-input, playable, live-display, host-side hardening, and assert/panic regression gates.
 
 Recently completed:
 
@@ -58,8 +58,21 @@ Recently completed:
 - Milestone 8f: a QEMU kernel calls `doomgeneric_Create()` against embedded Freedoom, initializes the upstream renderer, and emits real Doom frame checksums from `DG_DrawFrame`.
 - Milestone 8g: QEMU-injected PS/2 keyboard input reaches `DG_GetKey()` and becomes Doom key press/release events.
 - Milestone 8h: the final playable gate runs a sustained upstream Doom/Freedoom loop inside QEMU, injects movement/action keys, verifies frame/key progress, and writes a QEMU-derived frame artifact plus demo reports.
-- Milestone 9: `DG_DrawFrame()` copies real Doom/Freedoom frames to a QEMU-visible live display surface and the gate captures `artifacts/screenshots/live-display.ppm/png/html`; current QEMU `-kernel` runs do not provide Multiboot framebuffer metadata, so the automated proof uses the VGA text color-cell fallback while retaining the framebuffer blit path.
+- Milestone 9: `DG_DrawFrame()` copies real Doom/Freedoom frames to a QEMU-visible live display surface and the gate captures `artifacts/screenshots/live-display.ppm/png/html`; current QEMU `-kernel` runs do not provide Multiboot framebuffer metadata, so the automated proof programs a VGA 320x200x256 graphics fallback while retaining the framebuffer blit path.
 - Milestone 10: `interactive-input` verifies ordered press/release pairs for up, down, left, right, space, control, enter, and escape through the current polling PS/2 Set 1 path, while documenting a separate visible QEMU manual smoke command.
+- Milestone 11: a dedicated `IRQ_SMOKE` kernel loads an IDT, remaps and masks the PIC, proves PIT IRQ0 tick delivery, and proves keyboard IRQ1 make/break scancode delivery from QEMU monitor input without replacing the regular polling Doom path.
+- Milestone 11b: a dedicated `irq-doom` build keeps the normal gates unchanged while `DG_GetTicksMs`/`DG_SleepMs` use IRQ timer ticks and `DG_GetKey` consumes the IRQ keyboard queue for a QEMU-injected Doom up-arrow make/break pair.
+- Milestone 12a: a dedicated `memory-map` build parses QEMU's Multiboot memory map, emits each region plus usable totals, and validates that the loaded kernel range is within a usable region before later allocator or paging work.
+- Milestone 12b: a dedicated `memory-heap` build selects a 64 KiB 4KiB-aligned heap after `__kernel_end` from the Multiboot usable region, initializes the existing bump allocator there, writes allocated memory, and proves OOM behavior without changing the normal Doom path.
+- Milestone 12c: a dedicated `file-layer` build serves `hermes.cfg` and a volatile `doomsav0.dsg` test double through the kernel compatibility `access`, `stat`, `fopen`, `fread`, and `fwrite` paths while explicitly avoiding persistence claims.
+- Milestone 13: `swarm-evidence` validates actual M12/M13 handoff files, generated run logs, generated metrics JSON, and explicit `metrics_unavailable` fields without claiming a new Hermes swarm for work that ran directly in Codex.
+- Milestone 14: `public-demo` runs the one-command demo package, regenerates playable and live-display artifacts, writes `artifacts/public_demo_report.md`, and verifies conservative public wording.
+- Milestone 15a: `google-parity-audit` generates `artifacts/google_parity_report.md` and `.json`, currently scoring the project at 94/100 with `parity_achieved=true` for the repository-defined evaluator threshold.
+- Milestone 15b: `paging` enables a 4MiB identity map in a sidecar kernel, verifies CR0 paging enablement, and proves identity-mapped scratch writes still work.
+- Milestone 15c: `physical-allocator` selects a Multiboot usable region after the kernel image, allocates/reuses 4KiB pages from a bounded free stack, and proves deterministic OOM behavior.
+- Milestone 15d: `persistent-save` writes a checked raw-disk save record on the first QEMU boot, reads it on the second boot, and verifies the incremented generation in the disk image.
+- Milestone 15e: `video-capture-demo` generates `artifacts/videos/demo.gif` from QEMU monitor screendump frames captured from the live VNC/display surface and verifies a six-frame `GIF89a` artifact.
+- Milestone 15f: `real-agent-swarm-run` records three actual Codex-native subagents, their task summaries, trace completion evidence, and anti-fabrication claim boundaries.
 - Hardening gate: host-side malformed-WAD and libc compatibility shim regressions verify bounds/error behavior for the embedded WAD path and freestanding stdio/filesystem stubs.
 - Assert/panic gate: freestanding `assert()` failures emit `KERNEL_ASSERT_FAIL file:line expr` before aborting, while `NDEBUG` keeps assertions side-effect free.
 

@@ -17,6 +17,13 @@ These instructions apply to the Hermes OS-Doom harness repository.
   - `./evaluate.sh input`
   - `./evaluate.sh timer`
   - `./evaluate.sh runtime`
+  - `./evaluate.sh memory-map`
+  - `./evaluate.sh memory-heap`
+  - `./evaluate.sh paging`
+  - `./evaluate.sh physical-allocator`
+  - `./evaluate.sh persistent-save`
+  - `./evaluate.sh file-layer`
+  - `./evaluate.sh swarm-evidence`
   - `./evaluate.sh doom-init`
   - `./evaluate.sh doom-frame`
   - `./evaluate.sh doom-os-bridge`
@@ -27,8 +34,13 @@ These instructions apply to the Hermes OS-Doom harness repository.
   - `./evaluate.sh doom-kernel-demo`
   - `./evaluate.sh doom-kernel-input`
   - `./evaluate.sh interactive-input`
+  - `./evaluate.sh irq`
+  - `./evaluate.sh irq-doom`
   - `./evaluate.sh playable`
   - `./evaluate.sh live-display`
+  - `./evaluate.sh public-demo`
+  - `./evaluate.sh video-capture-demo`
+  - `./evaluate.sh real-agent-swarm-run`
   - `./evaluate.sh hardening`
   - `./evaluate.sh assert-panic`
   - `./evaluate.sh all`

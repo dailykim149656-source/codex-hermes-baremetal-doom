@@ -3,6 +3,9 @@
 
 #ifdef DOOM_PORT_KERNEL
 #include "display.h"
+#ifdef DOOM_PORT_KERNEL_IRQ_RUNTIME
+#include "interrupts.h"
+#endif
 #include "keyboard.h"
 #include "serial.h"
 #include "timer.h"
@@ -26,11 +29,30 @@ static int keyboard_extended_scancode;
 #endif
 
 #ifdef DOOM_PORT_KERNEL_FRAME_DUMP
-#define FRAME_DUMP_WIDTH 80u
-#define FRAME_DUMP_HEIGHT 50u
+#define FRAME_DUMP_WIDTH ((size_t)DOOMGENERIC_RESX)
+#define FRAME_DUMP_HEIGHT ((size_t)DOOMGENERIC_RESY)
 #define FRAME_DUMP_SOURCE_WIDTH ((size_t)DOOMGENERIC_RESX)
 #define FRAME_DUMP_SOURCE_HEIGHT ((size_t)DOOMGENERIC_RESY)
+static int frame_dump_requested;
 static int frame_dump_written;
+
+static void frame_dump_write_dec(size_t value) {
+    char digits[20];
+    size_t count = 0;
+
+    if (value == 0u) {
+        serial_write_char('0');
+        return;
+    }
+
+    while (value > 0u && count < sizeof(digits)) {
+        digits[count++] = (char)('0' + (value % 10u));
+        value /= 10u;
+    }
+    while (count > 0u) {
+        serial_write_char(digits[--count]);
+    }
+}
 #endif
 
 pixel_t *DG_ScreenBuffer __attribute__((weak));
@@ -46,6 +68,7 @@ void doom_os_init(void) {
     keyboard_extended_scancode = 0;
 #endif
 #ifdef DOOM_PORT_KERNEL_FRAME_DUMP
+    frame_dump_requested = 0;
     frame_dump_written = 0;
 #endif
 }
@@ -60,7 +83,9 @@ void doom_os_draw_frame(const uint32_t *pixels, size_t pixel_count) {
 }
 
 uint32_t doom_os_get_ticks_ms(void) {
-#ifdef DOOM_PORT_KERNEL
+#ifdef DOOM_PORT_KERNEL_IRQ_RUNTIME
+    return interrupts_timer_ticks_ms();
+#elif defined(DOOM_PORT_KERNEL)
     return timer_ticks_ms();
 #else
     fake_ticks_ms += 16u;
@@ -69,7 +94,12 @@ uint32_t doom_os_get_ticks_ms(void) {
 }
 
 void doom_os_sleep_ms(uint32_t ms) {
-#ifdef DOOM_PORT_KERNEL
+#ifdef DOOM_PORT_KERNEL_IRQ_RUNTIME
+    uint32_t start = interrupts_timer_ticks_ms();
+    while ((interrupts_timer_ticks_ms() - start) < ms) {
+        __asm__ volatile ("pause");
+    }
+#elif defined(DOOM_PORT_KERNEL)
     timer_sleep_ms(ms);
 #else
     fake_ticks_ms += ms;
@@ -92,6 +122,19 @@ static void record_key_event(int pressed, unsigned char doom_key, unsigned char 
     serial_write(" extended=");
     serial_write_hex32((unsigned int)extended);
     serial_write("\n");
+#ifdef DOOM_PORT_KERNEL_IRQ_RUNTIME
+    serial_write("DOOM_IRQ_KEY_EVENT_FULL seq=");
+    serial_write_hex32(key_event_sequence);
+    serial_write(" pressed=");
+    serial_write_hex32((unsigned int)pressed);
+    serial_write(" key=");
+    serial_write_hex32((unsigned int)doom_key);
+    serial_write(" scancode=");
+    serial_write_hex32((unsigned int)scancode);
+    serial_write(" extended=");
+    serial_write_hex32((unsigned int)extended);
+    serial_write("\n");
+#endif
     serial_write("DOOM_KEY_EVENT_PRESSED=");
     serial_write_hex32((unsigned int)pressed);
     serial_write("\n");
@@ -156,9 +199,15 @@ int doom_os_get_key(int *pressed, unsigned char *doom_key) {
         int extended;
         unsigned char mapped_key;
 
+#ifdef DOOM_PORT_KERNEL_IRQ_RUNTIME
+        if (!interrupts_keyboard_pop_scancode(&scancode)) {
+            return 0;
+        }
+#else
         if (!keyboard_read_scancode(&scancode)) {
             return 0;
         }
+#endif
 
         if (scancode == 0xE0u) {
             keyboard_extended_scancode = 1;
@@ -228,6 +277,20 @@ uint32_t doom_os_live_display_last_checksum(void) {
 #endif
 }
 
+void doom_os_request_frame_dump(void) {
+#ifdef DOOM_PORT_KERNEL_FRAME_DUMP
+    frame_dump_requested = 1;
+#endif
+}
+
+int doom_os_frame_dump_written(void) {
+#ifdef DOOM_PORT_KERNEL_FRAME_DUMP
+    return frame_dump_written;
+#else
+    return 0;
+#endif
+}
+
 void DG_Init(void) {
     doom_os_init();
 }
@@ -256,11 +319,15 @@ void DG_DrawFrame(void) {
 #endif
 
 #ifdef DOOM_PORT_KERNEL_FRAME_DUMP
-    if (!frame_dump_written && frame_count >= 8u) {
+    if (frame_dump_requested && !frame_dump_written) {
         static const char hex[] = "0123456789ABCDEF";
         const uint32_t *pixels = (const uint32_t *)DG_ScreenBuffer;
 
-        serial_write("DOOM_KERNEL_FRAME_DUMP_BEGIN width=80 height=50\n");
+        serial_write("DOOM_KERNEL_FRAME_DUMP_BEGIN width=");
+        frame_dump_write_dec(FRAME_DUMP_WIDTH);
+        serial_write(" height=");
+        frame_dump_write_dec(FRAME_DUMP_HEIGHT);
+        serial_write("\n");
         for (size_t y = 0; y < FRAME_DUMP_HEIGHT; ++y) {
             size_t src_y = (y * FRAME_DUMP_SOURCE_HEIGHT) / FRAME_DUMP_HEIGHT;
             serial_write("DOOM_KERNEL_FRAME_DUMP_ROW=");
@@ -280,6 +347,7 @@ void DG_DrawFrame(void) {
         }
         serial_write("DOOM_KERNEL_FRAME_DUMP_END\n");
         frame_dump_written = 1;
+        frame_dump_requested = 0;
     }
 #endif
 

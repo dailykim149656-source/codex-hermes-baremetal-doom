@@ -67,6 +67,50 @@ run_runtime() {
   "$ROOT_DIR/tests/runtime_test.sh"
 }
 
+run_memory_map() {
+  "$ROOT_DIR/tests/memory_map_test.sh"
+}
+
+run_memory_heap() {
+  "$ROOT_DIR/tests/memory_heap_test.sh"
+}
+
+run_paging() {
+  "$ROOT_DIR/tests/paging_test.sh"
+}
+
+run_physical_allocator() {
+  "$ROOT_DIR/tests/physical_allocator_test.sh"
+}
+
+run_persistent_save() {
+  "$ROOT_DIR/tests/persistent_save_test.sh"
+}
+
+run_file_layer() {
+  "$ROOT_DIR/tests/file_layer_test.sh"
+}
+
+run_swarm_evidence() {
+  "$ROOT_DIR/tests/swarm_evidence_test.sh"
+}
+
+run_public_demo() {
+  "$ROOT_DIR/tests/public_demo_test.sh"
+}
+
+run_video_capture_demo() {
+  "$ROOT_DIR/tests/video_capture_demo_test.sh"
+}
+
+run_real_agent_swarm_run() {
+  "$ROOT_DIR/tests/real_agent_swarm_run_test.sh"
+}
+
+run_google_parity_audit() {
+  "$ROOT_DIR/tests/google_parity_audit_test.sh"
+}
+
 run_doom_init() {
   "$ROOT_DIR/tests/doom_host_compile_test.sh"
 }
@@ -119,6 +163,14 @@ run_interactive_input() {
   "$ROOT_DIR/tests/interactive_input_test.sh"
 }
 
+run_irq() {
+  "$ROOT_DIR/tests/irq_test.sh"
+}
+
+run_irq_doom() {
+  "$ROOT_DIR/tests/irq_doom_test.sh"
+}
+
 case "$TARGET" in
   sanity)
     require_file "PRD.md"
@@ -135,7 +187,7 @@ case "$TARGET" in
     require_dir "ports/doomgeneric"
     require_dir "tests"
     require_dir "artifacts/logs"
-    for contract in boot display input timer memory doom evaluator; do
+    for contract in boot display input timer memory paging physical-allocator persistent-save file-layer agent-evidence public-demo video-capture-demo real-agent-swarm-run google-parity doom evaluator interrupts; do
       require_file "contracts/${contract}.md"
     done
     echo "SANITY_OK"
@@ -163,6 +215,39 @@ case "$TARGET" in
     ;;
   runtime)
     run_runtime
+    ;;
+  memory-map)
+    run_memory_map
+    ;;
+  memory-heap)
+    run_memory_heap
+    ;;
+  paging)
+    run_paging
+    ;;
+  physical-allocator)
+    run_physical_allocator
+    ;;
+  persistent-save)
+    run_persistent_save
+    ;;
+  file-layer)
+    run_file_layer
+    ;;
+  swarm-evidence)
+    run_swarm_evidence
+    ;;
+  public-demo)
+    run_public_demo
+    ;;
+  video-capture-demo)
+    run_video_capture_demo
+    ;;
+  real-agent-swarm-run)
+    run_real_agent_swarm_run
+    ;;
+  google-parity-audit)
+    run_google_parity_audit
     ;;
   doom-init)
     run_doom_init
@@ -194,6 +279,12 @@ case "$TARGET" in
   interactive-input)
     run_interactive_input
     ;;
+  irq)
+    run_irq
+    ;;
+  irq-doom)
+    run_irq_doom
+    ;;
   playable)
     "$ROOT_DIR/tests/playable_test.sh"
     ;;
@@ -214,6 +305,13 @@ case "$TARGET" in
     "$0" input
     "$0" timer
     "$0" runtime
+    "$0" memory-map
+    "$0" memory-heap
+    "$0" paging
+    "$0" physical-allocator
+    "$0" persistent-save
+    "$0" file-layer
+    "$0" swarm-evidence
     "$0" doom-init
     "$0" doom-frame
     "$0" doom-os-bridge
@@ -224,15 +322,21 @@ case "$TARGET" in
     "$0" doom-kernel-demo
     "$0" doom-kernel-input
     "$0" interactive-input
+    "$0" irq
+    "$0" irq-doom
     "$0" playable
     "$0" live-display
+    "$0" public-demo
+    "$0" video-capture-demo
+    "$0" real-agent-swarm-run
+    "$0" google-parity-audit
     "$0" hardening
     "$0" assert-panic
     echo "ALL_PASS"
     ;;
   *)
     echo "Unknown target: $TARGET" >&2
-    echo "Usage: $0 {sanity|deps|build|boot|display|input|timer|runtime|doom-init|doom-frame|doom-os-bridge|freedoom-host|freedoom-qemu|doom-kernel-compile|doom-kernel-link|doom-kernel-demo|doom-kernel-input|interactive-input|playable|live-display|hardening|assert-panic|all}" >&2
+    echo "Usage: $0 {sanity|deps|build|boot|display|input|timer|runtime|memory-map|memory-heap|paging|physical-allocator|persistent-save|file-layer|swarm-evidence|public-demo|video-capture-demo|real-agent-swarm-run|google-parity-audit|doom-init|doom-frame|doom-os-bridge|freedoom-host|freedoom-qemu|doom-kernel-compile|doom-kernel-link|doom-kernel-demo|doom-kernel-input|interactive-input|irq|irq-doom|playable|live-display|hardening|assert-panic|all}" >&2
     exit 2
     ;;
 esac

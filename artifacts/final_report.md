@@ -45,7 +45,7 @@ DEMO_PREVIEW_OK
 ## Primary artifacts
 
 - `artifacts/logs/playable.log`
-- `artifacts/screenshots/demo.ppm` -- raw 80x50 downsampled QEMU-derived frame
+- `artifacts/screenshots/demo.ppm` -- raw 320x200 QEMU-derived frame
 - `artifacts/screenshots/demo.png` -- dependency-free PNG preview rendered from the PPM
 - `artifacts/screenshots/demo.html` -- browser preview page
 - `artifacts/test_report.md`
@@ -62,7 +62,7 @@ DEMO_PREVIEW_OK
 ## Known limits
 
 - This is a toy OS/demo harness, not a production OS.
-- The final visual proof is a serial-derived downsampled frame preview, not an interactive desktop recording.
+- The final visual proof is a serial-derived frame preview, not an interactive desktop recording.
 - Sound is intentionally no-op.
 - There is no networking, process model, filesystem, virtual memory, or hardware target support.
 - Commercial Doom WADs are not included and must not be committed.

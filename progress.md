@@ -315,6 +315,316 @@ Status: documented
   auditable scaled-down reproduction today, not a claim of parity with Google's
   private demo.
 
+## Milestone 11: Interrupt-driven kernel groundwork gate
+
+Status: complete for IDT/PIC/PIT IRQ and keyboard IRQ sidecar smoke
+
+Completed:
+
+- Added `kernel/interrupts.c`, `kernel/interrupts.h`, and `kernel/interrupts.S` with a bounded IDT/PIC implementation for the M11 smoke kernel.
+- Added an `IRQ_SMOKE` branch in `kernel/kernel.c` so the dedicated IRQ kernel proves interrupt delivery without replacing the normal Doom/input/timer path.
+- Added `tests/irq_test.sh`, `./evaluate.sh irq`, and `make irq`.
+- The IRQ evaluator builds `build/kernel_irq_smoke.elf`, waits for PIT IRQ readiness, injects `sendkey a 80` through the QEMU monitor, and validates make/break keyboard IRQ scancodes plus EOI counts.
+- Added `contracts/interrupts.md` and M11 Hermes-style run handoffs under `docs/agent-runs/2026-05-23-m11-irq/`.
+- Hardened the kernel Doom compile harness so the object output directory is recreated at the point of use during full-regression runs.
+- Verified `./evaluate.sh irq` returns `IRQ_OK`.
+- Verified `./evaluate.sh all > artifacts/logs/all.log 2>&1` returns `ALL_PASS`.
+- Verified `git diff --check` completes without whitespace errors.
+
+Known gaps:
+
+- M11 proves interrupt delivery in a sidecar smoke kernel; Doom timing/input migration requires a separate gate.
+- Default interrupt handling is intentionally minimal and diagnostic, not a complete exception subsystem.
+
+## Milestone 11b: IRQ-backed Doom input/timer smoke gate
+
+Status: complete for a dedicated Doom smoke path using IRQ-backed timer ticks and keyboard queue input
+
+Completed:
+
+- Exposed a narrow IRQ runtime API in `kernel/interrupts.c` / `kernel/interrupts.h` for starting IDT/PIC/PIT IRQ0/keyboard IRQ1 delivery, reading IRQ timer milliseconds, and popping raw keyboard scancodes from the IRQ queue.
+- Added `DOOM_PORT_KERNEL_IRQ_RUNTIME` in `ports/doomgeneric/doom_os_glue.c` so `DG_GetTicksMs` and `DG_SleepMs` use the IRQ tick counter and `DG_GetKey` consumes IRQ queued Set 1 scancodes.
+- Added `DOOM_KERNEL_IRQ_SMOKE` in `ports/doomgeneric/doom_kernel_demo.c` to emit `DOOM_IRQ_SMOKE_START`, `DOOM_IRQ_TIMER_READY`, `DOOM_IRQ_TIMER_TICKS=...`, `DOOM_IRQ_INPUT_READY`, `DOOM_IRQ_KEY_EVENT_FULL ...`, `DOOM_IRQ_INPUT_OK`, and `DOOM_IRQ_OK`.
+- Added `tests/irq_doom_test.sh`, `./evaluate.sh irq-doom`, and `make irq-doom`.
+- The evaluator builds a dedicated `build/kernel_irq_doom.elf`, injects `sendkey up 80` through the QEMU monitor, validates the IRQ-backed Doom up-arrow make/break pair, validates nonzero Doom frame checksums, and emits `IRQ_DOOM_OK`.
+- Added M11b Hermes-style run handoffs under `docs/agent-runs/2026-05-24-m11b-irq-doom/`.
+- Verified `./evaluate.sh irq-doom` returns `IRQ_DOOM_OK`.
+- Verified `./evaluate.sh irq` still returns `IRQ_OK`.
+- Verified `bash -n evaluate.sh tests/*.sh` completes without syntax errors.
+- Verified `./evaluate.sh all > artifacts/logs/all.log 2>&1` returns `ALL_PASS`.
+- Verified `git diff --check` completes without whitespace errors.
+- Verified tracked-file search found no committed commercial Doom WAD paths.
+
+Known gaps:
+
+- M11b proves only the dedicated compile-time Doom IRQ smoke path. The broader `playable` and `live-display` gates still use the established polling input/timer path.
+- IRQ queue overflow policy remains minimal and smoke-oriented.
+
 Next:
 
-- Keep `./evaluate.sh all` green as the full regression gate and continue the roadmap from M11 interrupt-driven kernel behavior and deeper OS work.
+- Keep `./evaluate.sh all` green as the full regression gate and continue the roadmap from M12 memory/files/save depth or a later broader playable IRQ migration gate.
+
+## Milestone 12a: Multiboot memory-map smoke gate
+
+Status: complete for boot memory-map inspection groundwork
+
+Completed:
+
+- Added `kernel/multiboot.h` to share the Multiboot v1 info and mmap entry layout between display and memory-map parsing.
+- Added `kernel/memory_map.c` and `kernel/memory_map.h` with a read-only parser for Multiboot memory flags, `mem_lower` / `mem_upper`, variable-size mmap entries, usable totals, and kernel image range sanity.
+- Added linker symbols `__kernel_start` and `__kernel_end` so the smoke can verify that the loaded kernel range sits inside a usable memory region.
+- Added a `MEMORY_MAP_SMOKE` kernel branch that runs only the memory-map smoke and leaves Doom, IRQ, display, timer, and allocator behavior unchanged in normal builds.
+- Added `tests/memory_map_test.sh`, `./evaluate.sh memory-map`, and `make memory-map`.
+- Updated `./evaluate.sh all` so the preserved baseline now includes both `memory-map` and the existing `irq-doom` gate.
+- Verified `./evaluate.sh memory-map` returns `MEMORY_MAP_OK`.
+- Verified `artifacts/logs/memory-map.log` includes `MEMORY_MAP_SOURCE=MULTIBOOT`, seven mmap entries, two available entries, `MEMORY_MAP_USABLE_TOTAL=0x0000000007F7FC00`, `MEMORY_MAP_KERNEL_RESERVED_OK`, and `MEMORY_MAP_OK`.
+- Verified `bash -n evaluate.sh tests/*.sh` completes without syntax errors.
+- Verified `./evaluate.sh irq-doom` still returns `IRQ_DOOM_OK`.
+- Verified `./evaluate.sh irq` still returns `IRQ_OK`.
+- Verified `./evaluate.sh all > artifacts/logs/all.log 2>&1` returns `ALL_PASS` with `MEMORY_MAP_OK` and `IRQ_DOOM_OK` included.
+- Verified `git diff --check` completes without whitespace errors.
+- Verified tracked-file search found no committed commercial Doom WAD paths.
+
+Known gaps:
+
+- M12a does not implement paging, a physical page allocator, a production memory manager, filesystem, or save/config persistence.
+- The existing runtime allocator still uses the pre-M12 fixed smoke heap behavior; moving it to memory-map-backed initialization belongs to a later gate.
+
+Next:
+
+- Continue M12 with an allocator-from-memory-map gate or another small OS-depth slice while keeping `./evaluate.sh all` green.
+
+## Milestone 12b: Memory-map-backed heap smoke gate
+
+Status: complete for bounded heap initialization from the Multiboot usable map
+
+Completed:
+
+- Added `memory_map_find_kernel_heap_region()` so M12 work can select a bounded heap candidate after `__kernel_end` from the Multiboot mmap, with a `mem_upper` fallback only when mmap data is unavailable.
+- Added `kernel/memory_heap.c` and `kernel/memory_heap.h` with a dedicated `MEMORY_HEAP_SMOKE` path that initializes the existing bump allocator from the selected region.
+- Added `tests/memory_heap_test.sh`, `./evaluate.sh memory-heap`, and `make memory-heap`.
+- Updated `./evaluate.sh all` so the preserved baseline includes `memory-heap` after `memory-map`.
+- Verified `./evaluate.sh memory-heap` returns `MEMORY_HEAP_OK`.
+- Verified `artifacts/logs/memory-heap.log` includes `MEMORY_HEAP_SOURCE=MULTIBOOT`, `MEMORY_HEAP_KERNEL_END=0x0010710C`, `MEMORY_HEAP_BASE=0x00108000`, `MEMORY_HEAP_SIZE=0x00010000`, monotonic allocations, `MEMORY_HEAP_OOM_OK`, and `MEMORY_HEAP_OK`.
+- Verified `bash -n evaluate.sh tests/*.sh` completes without syntax errors.
+- Verified `./evaluate.sh irq-doom` still returns `IRQ_DOOM_OK`.
+- Verified `./evaluate.sh irq` still returns `IRQ_OK`.
+- Verified `./evaluate.sh all > artifacts/logs/all.log 2>&1` returns `ALL_PASS` with `MEMORY_HEAP_OK`, `MEMORY_MAP_OK`, and `IRQ_DOOM_OK` included.
+- Verified `git diff --check` completes without whitespace errors.
+- Verified tracked-file search found no committed commercial Doom WAD paths.
+
+Known gaps:
+
+- M12b does not implement paging, a physical page allocator, free-list reuse, filesystem, save/config persistence, or default Doom-path allocator migration.
+- The normal `runtime` gate intentionally keeps the pre-existing fixed smoke heap; M12b is a dedicated sidecar kernel proof.
+
+Next:
+
+- Continue M12 with an embedded file/config test-double gate or paging only if it can stay isolated behind a dedicated evaluator gate.
+
+## Milestone 12c: Embedded file/config test-double smoke gate
+
+Status: complete for embedded config and volatile save-file test-double groundwork
+
+Completed:
+
+- Added `ports/doomgeneric/kernel_compat/embedded_file.c` and `.h` with a read-only embedded config file and a volatile in-memory `doomsav0.dsg` test double.
+- Extended the kernel compatibility libc `fopen`, `fread`, `fwrite`, `fseek`, `stat`, and `access` paths so supported embedded/volatile files are exercised through stdio-like APIs instead of a fake marker-only function.
+- Added `ports/doomgeneric/kernel_compat/file_smoke.c` and `.h` with a dedicated `FILE_LAYER_SMOKE` sidecar path.
+- Added `tests/file_layer_test.sh`, `./evaluate.sh file-layer`, `make file-layer`, and `contracts/file-layer.md`.
+- Updated Doom/Freedoom QEMU test scripts that link `libc.c` so they also link `embedded_file.o`.
+- Verified `./evaluate.sh file-layer` returns `FILE_LAYER_OK`.
+- Verified `artifacts/logs/file-layer.log` includes `FILE_LAYER_CONFIG_BYTES=0x00000038`, `FILE_LAYER_CONFIG_CHECKSUM=0x1008E1A1`, `FILE_LAYER_SAVE_WRITE_BYTES=0x0000000C`, `FILE_LAYER_SAVE_CHECKSUM=0x7C0912A1`, `FILE_LAYER_SAVE_READBACK_OK`, `FILE_LAYER_VOLATILE_ONLY`, and `FILE_LAYER_OK`.
+- Verified `./evaluate.sh hardening` still returns `HARDENING_OK`.
+- Verified `./evaluate.sh doom-kernel-link` still returns `DOOM_KERNEL_LINK_OK`.
+- Verified `./evaluate.sh irq-doom` still returns `IRQ_DOOM_OK`.
+- Verified `./evaluate.sh irq` still returns `IRQ_OK`.
+- Verified `./evaluate.sh all > artifacts/logs/all.log 2>&1` returns `ALL_PASS` with `FILE_LAYER_OK`, `MEMORY_HEAP_OK`, and `MEMORY_MAP_OK` included.
+- Verified `git diff --check` completes without whitespace errors.
+- Verified tracked-file search found no committed commercial Doom WAD paths.
+
+Known gaps:
+
+- M12c does not implement persistent disk writes, a block device, directory traversal, a production filesystem, or cross-boot save persistence.
+- The broader Doom path can link this compatibility layer, but M12c proves a sidecar file/config gate rather than a full in-game save/load flow.
+
+Next:
+
+- Continue M12 with paging only if isolated behind a sidecar evaluator gate, or move to M13 real agent-run evidence using the verified M12a-M12c gates as baseline evidence.
+
+## Milestone 13: Actual agent-run evidence gate
+
+Status: complete for actual-records-only agent evidence
+
+Completed:
+
+- Added `tests/swarm_evidence_test.sh`, `./evaluate.sh swarm-evidence`, `make swarm-evidence`, and `contracts/agent-evidence.md`.
+- Added `docs/agent-runs/2026-05-24-m13-evidence/` with root, evaluator, and documentation handoffs.
+- The gate validates the existing M12a Hermes handoff package plus M12b/M12c Codex run records instead of inventing a new swarm.
+- The gate regenerates `artifacts/agent_run_log.md`, `artifacts/agent_metrics.json`, and `artifacts/logs/swarm-evidence.log`.
+- Verified `./evaluate.sh swarm-evidence` returns `SWARM_EVIDENCE_OK`.
+- Verified generated metrics include `mode: actual-records-only`, `claimed_fake_swarm: false`, `spawned_child_agents_this_slice: 0`, `spawn_status: subagent_limit_reached`, and `metrics_unavailable` token/cost fields.
+- Verified final post-`all` `./evaluate.sh swarm-evidence` regenerates `artifacts/agent_metrics.json` with `all_log_status: ALL_PASS`.
+
+Known gaps:
+
+- M13 does not claim a new Hermes swarm ran for M12b or M12c.
+- Token/cost metrics are not available as repository-exported artifacts, so they are explicitly marked unavailable.
+- This is evidence packaging, not a new OS subsystem.
+
+Next:
+
+- Continue to M14 public demo packaging with a one-command reproducible demo gate and conservative public claims.
+
+## Milestone 14: Public demo package gate
+
+Status: complete for one-command public demo packaging
+
+Completed:
+
+- Added `scripts/run_public_demo.sh` as the one-command demo entrypoint.
+- Added `tests/public_demo_test.sh`, `./evaluate.sh public-demo`, `make public-demo`, and `contracts/public-demo.md`.
+- Added `docs/demo.md` and `docs/agent-runs/2026-05-24-m14-public-demo/`.
+- The public demo command regenerates the existing `playable` and `live-display` evidence and writes `artifacts/public_demo_report.md`.
+- Verified `./evaluate.sh public-demo` returns `PUBLIC_DEMO_OK`.
+- Verified `artifacts/logs/public-demo.log` includes `PUBLIC_DEMO_PLAYABLE_OK`, `PUBLIC_DEMO_LIVE_DISPLAY_OK`, `PUBLIC_DEMO_REPORT=artifacts/public_demo_report.md`, and `PUBLIC_DEMO_OK`.
+- Verified `./evaluate.sh irq-doom` still returns `IRQ_DOOM_OK`.
+- Verified `./evaluate.sh irq` still returns `IRQ_OK`.
+- Verified `./evaluate.sh all > artifacts/logs/all.log 2>&1` returns `ALL_PASS` with `SWARM_EVIDENCE_OK`, `PUBLIC_DEMO_OK`, `FILE_LAYER_OK`, `MEMORY_HEAP_OK`, and `MEMORY_MAP_OK` included.
+- Verified `git diff --check` completes without whitespace errors.
+- Verified tracked-file search found no committed commercial Doom WAD paths.
+
+Known gaps:
+
+- M14 does not add video/GIF capture, sound, networking, persistence, or new gameplay behavior.
+- Public claims remain conservative and explicitly avoid Google-demo parity.
+
+Next:
+
+- Keep the full `./evaluate.sh all` gate green with M12-M14 included.
+
+## Milestone 15a: Google-demo parity audit gate
+
+Status: complete for explicit parity measurement
+
+Completed:
+
+- Added `contracts/google-parity.md`.
+- Added `scripts/generate_google_parity_report.py`.
+- Added `tests/google_parity_audit_test.sh`, `./evaluate.sh google-parity-audit`, and `make google-parity-audit`.
+- The audit generates `artifacts/google_parity_report.md` and `artifacts/google_parity_score.json`.
+- Verified `./evaluate.sh google-parity-audit` returns `GOOGLE_PARITY_AUDIT_OK`.
+
+Known gaps:
+
+- The audit is a measuring gate; it can pass while `parity_achieved=false`.
+- It does not itself implement missing OS features, stage polish, or large real-agent orchestration.
+
+## Milestone 15b: Paging sidecar gate
+
+Status: complete for bounded identity-mapped paging proof
+
+Completed:
+
+- Added `contracts/paging.md`.
+- Added `kernel/paging.c` and `kernel/paging.h`.
+- Added a `PAGING_SMOKE` kernel branch.
+- Added `tests/paging_test.sh`, `./evaluate.sh paging`, and `make paging`.
+- The sidecar kernel builds a 4MiB identity map, loads CR3, sets CR0 paging, and verifies an identity-mapped scratch write.
+- Verified `./evaluate.sh paging` returns `PAGING_OK`.
+- Verified `artifacts/logs/paging.log` includes `PAGING_IDENTITY_BYTES=0x00400000`, 4KiB-aligned page structures, `PAGING_ENABLED_OK`, `PAGING_IDENTITY_WRITE_OK`, and `PAGING_OK`.
+- Verified `./evaluate.sh google-parity-audit` now reports `Score: 79/100` and `parity_achieved=false`.
+
+Known gaps:
+
+- M15b does not provide virtual memory isolation, page faults, a physical page allocator, user processes, or Doom-path paging migration.
+
+Next:
+
+- Raise parity score with `physical-allocator`, `persistent-save`, `video-capture-demo`, and `real-agent-swarm-run`.
+
+## Milestone 15c: Physical allocator sidecar gate
+
+Status: complete for bounded physical page allocator proof
+
+Completed:
+
+- Added `contracts/physical-allocator.md`.
+- Added `kernel/physical_allocator.c` and `kernel/physical_allocator.h`.
+- Added a `PHYSICAL_ALLOC_SMOKE` kernel branch.
+- Added `tests/physical_allocator_test.sh`, `./evaluate.sh physical-allocator`, and `make physical-allocator`.
+- The sidecar kernel selects a 64 KiB 4KiB-aligned region from the Multiboot memory map after the kernel image, allocates two pages, verifies reuse after free, and drains the free stack to deterministic OOM.
+- Verified `./evaluate.sh physical-allocator` returns `PHYS_ALLOC_OK`.
+- Verified `artifacts/logs/physical-allocator.log` includes `PHYS_ALLOC_SOURCE=MULTIBOOT`, `PHYS_ALLOC_REGION_BYTES=0x00010000`, `PHYS_ALLOC_PAGE_COUNT=0x00000010`, `PHYS_ALLOC_FREE_REUSE_OK`, `PHYS_ALLOC_OOM_OK`, and `PHYS_ALLOC_OK`.
+- Verified `./evaluate.sh google-parity-audit` reports `Score: 82/100` and `parity_achieved=false`.
+
+Known gaps:
+
+- M15c does not migrate the Doom runtime path to the page allocator, add page faults, implement virtual memory isolation, or provide a production memory manager.
+
+Next:
+
+- Preserve the parity threshold with full regression gates and avoid expanding the claim beyond the evidence.
+
+## Milestone 15e: Video capture demo gate
+
+Status: complete for animated GIF capture proof
+
+Completed:
+
+- Added `contracts/video-capture-demo.md`.
+- Added `scripts/generate_demo_gif.py`.
+- Added `tests/video_capture_demo_test.sh`, `./evaluate.sh video-capture-demo`, and `make video-capture-demo`.
+- The gate regenerates or reuses QEMU-derived `demo.ppm` and `live-display.ppm`, writes `artifacts/videos/demo.gif`, and verifies the `GIF89a` header plus six frame control blocks.
+- Verified `./evaluate.sh video-capture-demo` returns `VIDEO_CAPTURE_DEMO_OK`.
+- Verified `artifacts/video_capture_report.md` records `Frames: 6` and a conservative claim boundary.
+
+Known gaps:
+
+- M15e is an animated artifact from evaluator-generated frames, not a polished live stage recording, audio capture, or real hardware proof.
+
+## Milestone 15f: Real agent swarm run gate
+
+Status: complete for bounded Codex-native subagent evidence
+
+Completed:
+
+- Added `contracts/real-agent-swarm-run.md`.
+- Added `tests/real_agent_swarm_run_test.sh`, `./evaluate.sh real-agent-swarm-run`, and `make real-agent-swarm-run`.
+- Recorded `artifacts/real_agent_swarm_run.md` and `artifacts/real_agent_swarm_metrics.json` from three actual Codex-native subagents:
+  - `019e5829-f7ef-77b1-984f-7d5025645462` / Huygens / verifier / persistent-save audit.
+  - `019e582a-3050-7be2-aa23-65e27e33158b` / Dalton / verifier / video-capture-demo audit.
+  - `019e582a-5e4f-7c22-8a01-d8bd70d21e9b` / Noether / critic / parity claim-boundary audit.
+- Verified `./evaluate.sh real-agent-swarm-run` returns `REAL_AGENT_SWARM_RUN_OK`.
+- Verified `./evaluate.sh google-parity-audit` reports `Score: 94/100` and `parity_achieved=true`.
+
+Known gaps:
+
+- M15f is a bounded three-agent Codex-native verification run. It is not a Google-scale 93-agent claim, exact per-agent token/cost export, or long-duration autonomous Hermes run.
+
+Next:
+
+- Optional hardening can target human-playable window polish, real hardware/richer graphics proof, sound, networking, or Doom-path migration for sidecar OS features.
+
+## Milestone 15d: Persistent save sidecar gate
+
+Status: complete for raw-disk persistence proof
+
+Completed:
+
+- Added `contracts/persistent-save.md`.
+- Added `kernel/persistent_save.c` and `kernel/persistent_save.h`.
+- Added a `PERSISTENT_SAVE_SMOKE` kernel branch.
+- Added `tests/persistent_save_test.sh`, `./evaluate.sh persistent-save`, and `make persistent-save`.
+- The test creates a raw IDE disk image, boots QEMU once to write a checked save record at LBA 1, boots QEMU again with the same disk image, reads generation 1, writes generation 2, and verifies the disk bytes from the host.
+- Verified `./evaluate.sh persistent-save` returns `PERSIST_SAVE_OK`.
+- Verified `artifacts/logs/persistent-save.log` includes `PERSIST_SAVE_READBACK_OK`, `PERSIST_SAVE_PREVIOUS_GENERATION=0x00000001`, `PERSIST_SAVE_GENERATION=0x00000002`, `PERSIST_SAVE_PERSISTED_ACROSS_BOOT_OK`, and `PERSIST_SAVE_OK`.
+- Verified `./evaluate.sh google-parity-audit` reports `Score: 84/100` and `parity_achieved=false`.
+
+Known gaps:
+
+- M15d is one raw-disk save record only; it does not provide a POSIX filesystem, Doom save migration, journaling, directory support, or production storage.
+
+Next:
+
+- Raise parity score with `video-capture-demo` and `real-agent-swarm-run`.

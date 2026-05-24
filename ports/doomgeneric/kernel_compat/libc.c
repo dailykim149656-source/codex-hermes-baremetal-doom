@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 
 #include "freedoom_wad.h"
+#include "embedded_file.h"
 #include "runtime.h"
 #include "serial.h"
 
@@ -21,10 +22,12 @@
 #define FILE_KIND_STDERR 2
 #define FILE_KIND_WAD 3
 #define FILE_KIND_SINK 4
+#define FILE_KIND_EMBEDDED 5
 
 struct DoomKernelCompatFile {
     int kind;
     size_t offset;
+    unsigned int embedded_id;
 };
 
 typedef struct AllocationHeader {
@@ -33,11 +36,12 @@ typedef struct AllocationHeader {
 
 static unsigned char libc_heap[LIBC_HEAP_SIZE];
 static size_t libc_heap_next;
-static struct DoomKernelCompatFile stdin_file = {FILE_KIND_STDIN, 0};
-static struct DoomKernelCompatFile stdout_file = {FILE_KIND_STDOUT, 0};
-static struct DoomKernelCompatFile stderr_file = {FILE_KIND_STDERR, 0};
-static struct DoomKernelCompatFile wad_file = {FILE_KIND_WAD, 0};
-static struct DoomKernelCompatFile sink_file = {FILE_KIND_SINK, 0};
+static struct DoomKernelCompatFile stdin_file = {FILE_KIND_STDIN, 0, 0};
+static struct DoomKernelCompatFile stdout_file = {FILE_KIND_STDOUT, 0, 0};
+static struct DoomKernelCompatFile stderr_file = {FILE_KIND_STDERR, 0, 0};
+static struct DoomKernelCompatFile wad_file = {FILE_KIND_WAD, 0, 0};
+static struct DoomKernelCompatFile sink_file = {FILE_KIND_SINK, 0, 0};
+static struct DoomKernelCompatFile embedded_file = {FILE_KIND_EMBEDDED, 0, 0};
 
 int errno;
 FILE *stdin = &stdin_file;
@@ -662,13 +666,23 @@ int sscanf(const char *str, const char *format, ...) {
 }
 
 FILE *fopen(const char *path, const char *mode) {
+    KernelEmbeddedFileOpen embedded_open;
+
     if (mode != 0 && strchr(mode, 'r') != 0 && path_is_wad(path) && freedoom_wad_init()) {
         wad_file.offset = 0u;
+        wad_file.embedded_id = 0u;
         return &wad_file;
+    }
+
+    if (kernel_embedded_file_open(path, mode, &embedded_open)) {
+        embedded_file.offset = embedded_open.offset;
+        embedded_file.embedded_id = embedded_open.id;
+        return &embedded_file;
     }
 
     if (mode != 0 && (strchr(mode, 'w') != 0 || strchr(mode, 'a') != 0)) {
         sink_file.offset = 0u;
+        sink_file.embedded_id = 0u;
         return &sink_file;
     }
 
@@ -698,6 +712,8 @@ int fseek(FILE *stream, long offset, int whence) {
         base = 0u;
     } else if (stream->kind == FILE_KIND_WAD && whence == SEEK_END) {
         base = freedoom_wad_size();
+    } else if (stream->kind == FILE_KIND_EMBEDDED && whence == SEEK_END) {
+        base = kernel_embedded_file_size(stream->embedded_id);
     } else if (whence == SEEK_CUR) {
         base = stream->offset;
     } else {
@@ -722,6 +738,10 @@ int fseek(FILE *stream, long offset, int whence) {
     }
 
     if (stream->kind == FILE_KIND_WAD && new_offset > freedoom_wad_size()) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (stream->kind == FILE_KIND_EMBEDDED && new_offset > kernel_embedded_file_size(stream->embedded_id)) {
         errno = EINVAL;
         return -1;
     }
@@ -750,6 +770,12 @@ size_t fread(void *ptr, size_t size, size_t count, FILE *stream) {
     }
     bytes = size * count;
 
+    if (stream->kind == FILE_KIND_EMBEDDED) {
+        size_t read_bytes = kernel_embedded_file_read(stream->embedded_id, stream->offset, ptr, bytes);
+        stream->offset += read_bytes;
+        return read_bytes / size;
+    }
+
     if (stream->kind != FILE_KIND_WAD || stream->offset > (size_t)UINT32_MAX ||
         bytes > ((size_t)-1) - stream->offset ||
         !freedoom_wad_read_at((uint32_t)stream->offset, ptr, bytes)) {
@@ -775,6 +801,14 @@ size_t fwrite(const void *ptr, size_t size, size_t count, FILE *stream) {
     if (bytes > ((size_t)-1) - stream->offset) {
         errno = EOVERFLOW;
         return 0u;
+    }
+    if (stream->kind == FILE_KIND_EMBEDDED) {
+        if (!kernel_embedded_file_write(stream->embedded_id, stream->offset, ptr, bytes, 0)) {
+            errno = ENOSPC;
+            return 0u;
+        }
+        stream->offset += bytes;
+        return count;
     }
     stream->offset += bytes;
     return count;
@@ -813,6 +847,20 @@ int mkdir(const char *path, mode_t mode) {
 }
 
 int stat(const char *path, struct stat *buf) {
+    if (kernel_embedded_file_exists(path)) {
+        KernelEmbeddedFileOpen embedded_open;
+        size_t size = 0u;
+
+        if (kernel_embedded_file_open(path, "rb", &embedded_open)) {
+            size = embedded_open.size;
+        }
+        if (buf != 0) {
+            buf->st_mode = S_IFREG;
+            buf->st_size = (unsigned int)size;
+        }
+        return 0;
+    }
+
     if (path_is_wad(path) && freedoom_wad_init()) {
         if (buf != 0) {
             buf->st_mode = S_IFREG;
@@ -826,6 +874,9 @@ int stat(const char *path, struct stat *buf) {
 
 int access(const char *path, int mode) {
     (void)mode;
+    if (kernel_embedded_file_exists(path)) {
+        return 0;
+    }
     return path_is_wad(path) && freedoom_wad_init() ? 0 : -1;
 }
 

@@ -41,6 +41,7 @@ CFLAGS=(
 )
 
 gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/libc.c -o "$SUPPORT_DIR/libc.o" >> "$BUILD_LOG" 2>&1
+gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/embedded_file.c -o "$SUPPORT_DIR/embedded_file.o" >> "$BUILD_LOG" 2>&1
 gcc "${CFLAGS[@]}" -c ports/doomgeneric/kernel_compat/w_file_embedded.c -o "$SUPPORT_DIR/w_file_embedded.o" >> "$BUILD_LOG" 2>&1
 
 mapfile -t ENGINE_OBJS < <(find "$ENGINE_DIR" -maxdepth 1 -name '*.o' | sort)
@@ -62,6 +63,7 @@ ld -m elf_i386 -T linker.ld -nostdlib -z noexecstack \
   "$BUILD_DIR/freedoom_wad_probe.o" \
   "$BUILD_DIR/freedoom2_wad.o" \
   "$SUPPORT_DIR/libc.o" \
+  "$SUPPORT_DIR/embedded_file.o" \
   "$SUPPORT_DIR/w_file_embedded.o" \
   "${ENGINE_OBJS[@]}" \
   "$LIBGCC" \

@@ -3,6 +3,9 @@
 #include <stdint.h>
 
 #include "doom_port.h"
+#ifdef DOOM_KERNEL_IRQ_SMOKE
+#include "interrupts.h"
+#endif
 #include "serial.h"
 
 void doomgeneric_Create(int argc, char **argv);
@@ -34,6 +37,12 @@ static char *doom_kernel_demo_argv[] = {
 
 void doom_kernel_demo_smoke_test(void) {
     uint32_t checksum;
+#ifdef DOOM_KERNEL_IRQ_SMOKE
+    uint32_t irq_ticks_before;
+    uint32_t irq_ticks_after;
+    uint32_t irq_key_events_before;
+    uint32_t irq_key_events_after;
+#endif
 #ifdef DOOM_KERNEL_INPUT_SMOKE
     uint32_t key_events_before;
 #endif
@@ -52,9 +61,57 @@ void doom_kernel_demo_smoke_test(void) {
     uint32_t live_frames_after;
 #endif
 
+#ifdef DOOM_KERNEL_IRQ_SMOKE
+    serial_write("DOOM_IRQ_SMOKE_START\n");
+    interrupts_runtime_start();
+    serial_write("DOOM_IRQ_TIMER_READY\n");
+    irq_ticks_before = interrupts_timer_ticks_ms();
+    doom_os_sleep_ms(20u);
+    irq_ticks_after = interrupts_timer_ticks_ms();
+    serial_write("DOOM_IRQ_TIMER_TICKS=");
+    serial_write_hex32(interrupts_timer_ticks());
+    serial_write("\n");
+    if (irq_ticks_after <= irq_ticks_before || interrupts_timer_ticks() < 2u) {
+        serial_write("DOOM_IRQ_TIMER_BAD\n");
+        interrupts_runtime_stop();
+        return;
+    }
+#endif
+
     serial_write("DOOM_KERNEL_DEMO_START\n");
     doomgeneric_Create((int)(sizeof(doom_kernel_demo_argv) / sizeof(doom_kernel_demo_argv[0])), doom_kernel_demo_argv);
     serial_write("DOOM_KERNEL_CREATE_OK\n");
+
+#ifdef DOOM_KERNEL_IRQ_SMOKE
+    irq_key_events_before = doom_os_key_event_count();
+    serial_write("DOOM_IRQ_INPUT_READY\n");
+    for (unsigned int i = 0; i < 400u &&
+         (doom_os_key_event_count() - irq_key_events_before) < 2u; ++i) {
+        doomgeneric_Tick();
+        doom_os_sleep_ms(10u);
+    }
+
+    irq_key_events_after = doom_os_key_event_count();
+    serial_write("DOOM_IRQ_INPUT_EVENTS=");
+    serial_write_hex32(irq_key_events_after - irq_key_events_before);
+    serial_write("\n");
+    serial_write("DOOM_IRQ_KEYBOARD_EVENTS=");
+    serial_write_hex32(interrupts_keyboard_events());
+    serial_write("\n");
+    serial_write("DOOM_IRQ_INPUT_LAST_KEY=");
+    serial_write_hex32(doom_os_last_key());
+    serial_write("\n");
+    if ((irq_key_events_after - irq_key_events_before) >= 2u &&
+        interrupts_keyboard_events() >= 2u &&
+        doom_os_last_key() != 0u) {
+        serial_write("DOOM_IRQ_INPUT_OK\n");
+        serial_write("DOOM_IRQ_OK\n");
+    } else {
+        serial_write("DOOM_IRQ_INPUT_BAD\n");
+        interrupts_runtime_stop();
+        return;
+    }
+#endif
 
 #ifdef DOOM_KERNEL_INPUT_SMOKE
     key_events_before = doom_os_key_event_count();
@@ -115,6 +172,11 @@ void doom_kernel_demo_smoke_test(void) {
 
     playable_frames_after = doom_os_frame_count();
     playable_key_events_after = doom_os_key_event_count();
+    doom_os_request_frame_dump();
+    for (unsigned int i = 0; i < 8u && !doom_os_frame_dump_written(); ++i) {
+        doomgeneric_Tick();
+        doom_os_sleep_ms(10u);
+    }
     serial_write("DOOM_KERNEL_PLAYABLE_FRAMES=");
     serial_write_hex32(playable_frames_after - playable_frames_before);
     serial_write("\n");
@@ -171,4 +233,7 @@ void doom_kernel_demo_smoke_test(void) {
     } else {
         serial_write("DOOM_KERNEL_DEMO_BAD_FRAME\n");
     }
+#ifdef DOOM_KERNEL_IRQ_SMOKE
+    interrupts_runtime_stop();
+#endif
 }

@@ -5,6 +5,7 @@
 !/artifacts/logs/.gitkeep
 /artifacts/screenshots/*
 !/artifacts/screenshots/.gitkeep
+/artifacts/videos/*
 /artifacts/assets/*
 !/artifacts/assets/.gitkeep
 

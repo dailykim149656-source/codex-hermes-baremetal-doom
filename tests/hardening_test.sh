@@ -177,10 +177,12 @@ gcc -std=c99 -Wall -Wextra -Werror \
 gcc -std=c99 -Wall -Wextra -Werror -Wno-pointer-to-int-cast -fno-builtin \
   -I. \
   -Iports/doomgeneric/kernel_compat/include \
+  -Iports/doomgeneric/kernel_compat \
   -Iports/doomgeneric \
   -Ikernel \
   -Idrivers \
   -Iruntime \
+  ports/doomgeneric/kernel_compat/embedded_file.c \
   "$BUILD_DIR/libc_hardening_test.c" \
   -o "$BUILD_DIR/libc_hardening_test" \
   >> "$LOG_FILE" 2>&1

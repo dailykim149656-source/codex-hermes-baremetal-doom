@@ -4,7 +4,7 @@ Owner: `memory_agent`
 
 ## Scope
 
-Freestanding memory utilities and minimal allocator path for Doom init.
+Freestanding memory utilities, minimal allocator path for Doom init, boot memory-map inspection groundwork, and dedicated memory-map-backed heap smoke coverage.
 
 ## Allowed primary files
 
@@ -14,6 +14,8 @@ This contract owner may modify its own implementation files and this contract. C
 
 ```bash
 ./evaluate.sh runtime
+./evaluate.sh memory-map
+./evaluate.sh memory-heap
 ```
 
 ## PASS criteria
@@ -22,6 +24,9 @@ This contract owner may modify its own implementation files and this contract. C
 - String/memory runtime primitives pass tests
 - Allocation failure paths log safely
 - M5 uses a bump allocator; `kfree` is intentionally a no-op until a real heap/free-list milestone exists
+- M12a `memory-map` parses Multiboot memory information in a dedicated QEMU gate and emits serial-verifiable region facts
+- M12b `memory-heap` selects a bounded heap region from the Multiboot usable map after the loaded kernel image, initializes the existing bump allocator there, verifies allocations/writes, and proves OOM handling
+- M12b does not enable paging, add free/reuse behavior, expose a physical page allocator, or claim production physical memory management
 
 ## Required handoff note
 

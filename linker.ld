@@ -4,6 +4,7 @@ ENTRY(_start)
 SECTIONS
 {
     . = 0x00100000;
+    __kernel_start = .;
 
     .text ALIGN(4K) : {
         KEEP(*(.multiboot))
@@ -22,6 +23,7 @@ SECTIONS
         *(COMMON)
         *(.bss*)
     }
+    __kernel_end = .;
 
     /DISCARD/ : {
         *(.comment*)

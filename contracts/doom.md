@@ -23,6 +23,7 @@ This contract owner may modify its own implementation files and this contract. C
 ./evaluate.sh doom-kernel-demo
 ./evaluate.sh doom-kernel-input
 ./evaluate.sh interactive-input
+./evaluate.sh irq-doom
 ./evaluate.sh playable
 ./evaluate.sh live-display
 ```
@@ -107,6 +108,16 @@ This contract owner may modify its own implementation files and this contract. C
 - action/menu keys include expected Set 1 scancodes and `extended=0x00000000`
 - final serial log includes `DOOM_KERNEL_INTERACTIVE_INPUT_EVENTS=0x00000010`, `DOOM_KERNEL_INTERACTIVE_INPUT_OK`, and `DOOM_KERNEL_INTERACTIVE_INPUT_CONTINUE`
 - gate emits `INTERACTIVE_INPUT_OK`
+- No commercial WAD assets are committed
+
+### `irq-doom`
+
+- QEMU boots a dedicated Doom/Freedoom smoke kernel linked with the IRQ runtime objects
+- `DG_GetTicksMs` and `DG_SleepMs` use the PIT IRQ0-backed tick counter in this compile-time path
+- `DG_GetKey` consumes raw scancodes from the keyboard IRQ1 queue in this compile-time path
+- QEMU monitor injection sends an up-arrow make/break pair after `DOOM_IRQ_INPUT_READY`
+- serial log includes `DOOM_IRQ_SMOKE_START`, `DOOM_IRQ_TIMER_READY`, `DOOM_IRQ_TIMER_TICKS=...`, `DOOM_IRQ_INPUT_READY`, `DOOM_IRQ_KEY_EVENT_FULL ...`, `DOOM_IRQ_INPUT_OK`, and `DOOM_IRQ_OK`
+- gate emits `IRQ_DOOM_OK`
 - No commercial WAD assets are committed
 
 ### `playable`

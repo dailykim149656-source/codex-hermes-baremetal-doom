@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-05-24-m13-evidence",
+  "mode": "actual-records-only",
+  "claimed_fake_swarm": false,
+  "spawned_child_agents_this_slice": 0,
+  "spawn_status": "subagent_limit_reached",
+  "durable_handoff_file_count": 15,
+  "handoff_files": [
+    "docs/agent-runs/2026-05-24-m12-file-layer/handoffs/evaluator-agent.md",
+    "docs/agent-runs/2026-05-24-m12-file-layer/handoffs/filesystem-agent.md",
+    "docs/agent-runs/2026-05-24-m12-file-layer/handoffs/root-orchestrator.md",
+    "docs/agent-runs/2026-05-24-m12-memory-heap/handoffs/evaluator-agent.md",
+    "docs/agent-runs/2026-05-24-m12-memory-heap/handoffs/memory-agent.md",
+    "docs/agent-runs/2026-05-24-m12-memory-heap/handoffs/root-orchestrator.md",
+    "docs/agent-runs/2026-05-24-m12-memory-map/handoffs/boot-memory-agent.md",
+    "docs/agent-runs/2026-05-24-m12-memory-map/handoffs/critic-agent.md",
+    "docs/agent-runs/2026-05-24-m12-memory-map/handoffs/doc-agent.md",
+    "docs/agent-runs/2026-05-24-m12-memory-map/handoffs/evaluator-agent.md",
+    "docs/agent-runs/2026-05-24-m12-memory-map/handoffs/kernel-memory-agent.md",
+    "docs/agent-runs/2026-05-24-m12-memory-map/handoffs/root-orchestrator.md",
+    "docs/agent-runs/2026-05-24-m13-evidence/handoffs/doc-agent.md",
+    "docs/agent-runs/2026-05-24-m13-evidence/handoffs/evaluator-agent.md",
+    "docs/agent-runs/2026-05-24-m13-evidence/handoffs/root-orchestrator.md"
+  ],
+  "verified_gates": [
+    {
+      "target": "memory-map",
+      "marker": "MEMORY_MAP_OK",
+      "log": "artifacts/logs/memory-map.log"
+    },
+    {
+      "target": "memory-heap",
+      "marker": "MEMORY_HEAP_OK",
+      "log": "artifacts/logs/memory-heap.log"
+    },
+    {
+      "target": "file-layer",
+      "marker": "FILE_LAYER_OK",
+      "log": "artifacts/logs/file-layer.log"
+    }
+  ],
+  "all_log_status": "metrics_unavailable: ALL_PASS not present, likely current all run in progress",
+  "token_metrics": "metrics_unavailable: Codex token/cost data is not exported into repository artifacts by evaluate.sh",
+  "cost_metrics": "metrics_unavailable: no billing or model-cost export is available in this workspace"
+}
