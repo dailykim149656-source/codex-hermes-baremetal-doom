@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "audit_id": "google-demo-parity-audit",
-  "score": 91,
+  "score": 94,
   "max_score": 100,
-  "percent": 91.0,
-  "parity_achieved": false,
+  "percent": 94.0,
+  "parity_achieved": true,
   "checks": {
-    "all_pass": false,
+    "all_pass": true,
     "playable": true,
     "live_display": true,
     "public_demo": true,
@@ -72,7 +72,7 @@
     },
     {
       "name": "public_reproducibility",
-      "score": 12,
+      "score": 15,
       "max": 15,
       "evidence": [
         "public-demo",
@@ -94,8 +94,6 @@
       ]
     }
   ],
-  "next_gates": [
-    "all"
-  ],
-  "claim_boundary": "Do not claim Google-demo parity until parity_achieved is true and supporting gates are green."
+  "next_gates": [],
+  "claim_boundary": "Project-defined Google-demo parity threshold reached; retain caveats for agent scale, production OS, and live-stage polish."
 }

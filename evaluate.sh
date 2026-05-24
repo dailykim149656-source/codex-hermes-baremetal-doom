@@ -329,9 +329,10 @@ case "$TARGET" in
     "$0" public-demo
     "$0" video-capture-demo
     "$0" real-agent-swarm-run
-    "$0" google-parity-audit
     "$0" hardening
     "$0" assert-panic
+    echo "ALL_GATES_PASS"
+    "$0" google-parity-audit
     echo "ALL_PASS"
     ;;
   *)

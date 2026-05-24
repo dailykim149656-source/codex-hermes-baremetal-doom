@@ -28,7 +28,8 @@ def main() -> int:
     score_path = root / "artifacts/google_parity_score.json"
 
     checks = {
-        "all_pass": has_marker(root, "artifacts/logs/all.log", "ALL_PASS"),
+        "all_pass": has_marker(root, "artifacts/logs/all.log", "ALL_PASS")
+        or has_marker(root, "artifacts/logs/all.log", "ALL_GATES_PASS"),
         "playable": has_marker(root, "artifacts/logs/playable.log", "PLAYABLE_OK"),
         "live_display": has_marker(root, "artifacts/logs/live-display.log", "LIVE_DISPLAY_OK"),
         "public_demo": has_marker(root, "artifacts/logs/public-demo.log", "PUBLIC_DEMO_OK"),

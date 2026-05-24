@@ -26,6 +26,13 @@ Expected final marker:
 ALL_PASS
 ```
 
+Generated logs under `artifacts/logs/` are intentionally not committed. The committed parity JSON/report are evidence snapshots; reproduce them from a clean checkout with:
+
+```bash
+./evaluate.sh all > artifacts/logs/all.log 2>&1
+./evaluate.sh google-parity-audit
+```
+
 The M11b IRQ-backed Doom smoke is a dedicated gate available as `./evaluate.sh irq-doom` and now included in `./evaluate.sh all`. M12a adds `./evaluate.sh memory-map`, a boot-memory discovery gate that parses QEMU's Multiboot memory map and reports usable/reserved regions over serial. M12b adds `./evaluate.sh memory-heap`, a narrow heap smoke that selects a 4KiB-aligned heap region after the kernel image from that Multiboot map and initializes the existing bump allocator there. M12c adds `./evaluate.sh file-layer`, a sidecar kernel gate that serves an embedded config file and a volatile save-file test double through the kernel compatibility stdio/stat/access APIs. M13 adds `./evaluate.sh swarm-evidence`, an actual-records-only evidence gate for durable handoffs, generated run logs, and explicit unavailable metrics. M14 adds `./evaluate.sh public-demo`, a one-command public demo package that regenerates playable/live-display evidence and a conservative public report. M15 adds `./evaluate.sh google-parity-audit`, `./evaluate.sh paging`, `./evaluate.sh physical-allocator`, `./evaluate.sh persistent-save`, `./evaluate.sh video-capture-demo`, and `./evaluate.sh real-agent-swarm-run`: the project now reaches its evaluator-backed Google-demo parity threshold at 94/100 while preserving conservative claim boundaries. It still does not claim Google-scale 93 agents, production OS status, real-hardware video proof, or polished live stage recording.
 
 ## Google I/O demo comparison
